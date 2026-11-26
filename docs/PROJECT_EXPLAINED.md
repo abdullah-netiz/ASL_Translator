@@ -98,7 +98,13 @@ only the recognised words if a sentence would add anything that wasn't signed.
   47% to ~19%.
 - **Word / Sentence mode switch:** Word mode shows one word per sign; Sentence mode builds a sentence.
 
-### Step 7: deployment
+### Step 7: low-FPS fix and presentation design
+- The camera FPS depends on the device running the browser.
+- On slow devices, signs reached the model "too fast", and accuracy at 5 fps fell to 22.5%.
+- The browser now resamples to a steady 15 fps, which brings it back to 74.8%.
+- The dashboard was redesigned with a live pipeline diagram that lights up as data flows.
+
+### Step 8: deployment
 - FastAPI web server with WebSockets.
 - Shared over HTTPS with a Cloudflare tunnel, so phones can use their camera.
 - Documentation, and a cloud notebook for testing bigger models.
@@ -140,7 +146,7 @@ only the recognised words if a sentence would add anything that wasn't signed.
 | MediaPipe Holistic (body + hands + face) | Browser + extraction | ★ "Sign Language Detection using ACTION RECOGNITION with Python LSTM Deep Learning Model" (Nicholas Renotte). This is the closest tutorial to our project |
 | Landmark normalisation (centre + scale) | `normalize.py`, `landmarks.js` | "Normalizing pose keypoints translation scale invariance" |
 | Velocity features (frame differences) | Features 600–1199 | "Motion features frame difference" |
-| Frame-rate resampling | 15 fps | "Video frame rate resampling" |
+| Frame-rate resampling, linear interpolation | 15 fps; `resample.js` keeps a steady 15 fps on slow devices | "Linear interpolation explained" / "video frame rate resampling" |
 | Train/serve skew | Step 1 bug fixes | "Training serving skew machine learning" |
 
 ### 3.3 The sign classifier (sequence model)
@@ -206,6 +212,8 @@ only the recognised words if a sentence would add anything that wasn't signed.
 | async / await, threads | Server keeps streaming while recognising | "Python async await explained" |
 | HTTPS and camera permission (getUserMedia) | Why a tunnel is needed | "getUserMedia https secure context" |
 | Tunnelling (Cloudflare Tunnel) | Sharing to phones | "Cloudflare Tunnel explained" |
+| Web animation (anime.js), SVG | Dashboard animations, hand-skeleton logo | "anime.js tutorial" / "SVG basics" |
+| Event-driven UI (CustomEvent) | `ui.js` emits `asl:*` events, `fx.js` animates | "JavaScript custom events" |
 | GPU, CUDA, VRAM | Training / shared PC | "CUDA explained" / "Why GPUs for deep learning" |
 | Unit testing with pytest | `tests/` | "pytest tutorial" |
 | Git and GitHub | Version control | "Git and GitHub for beginners" (freeCodeCamp) |

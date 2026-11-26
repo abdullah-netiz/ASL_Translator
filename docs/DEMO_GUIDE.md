@@ -111,4 +111,5 @@ Record 6–10 takes per word, varying position and speed a little.
 | Sentence cut in the middle | You paused too long between signs; keep hands up, or start with `--pause-frames 30`. |
 | Wrong word | Try again more clearly, check lighting, or record your own samples (section 5). |
 | Tunnel link does not open | Wait 1–2 minutes (new link), or restart the tunnel; check the server is still running at `http://localhost:8000`. |
+| Low FPS in the camera corner | The FPS is how fast the *viewing device* runs MediaPipe in its browser. The server is not involved. Use Chrome or Edge with hardware acceleration on, plug the laptop in, close other tabs, and keep the tab in front. On the lab PC, other users' GPU jobs also slow the browser. Accuracy is protected: the page always sends a steady 15 fps to the server. |
 | Port 8000 already in use | A previous server is still running: `pgrep -af src.serve.server`, then stop it, or use `--port 8001`. |
