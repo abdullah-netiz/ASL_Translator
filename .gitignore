@@ -38,3 +38,6 @@ wheels/
 .vscode/
 .idea/
 .DS_Store
+video/out/exhibition*.mp4
+video/out/*.png
+video/clips/
