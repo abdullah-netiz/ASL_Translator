@@ -63,6 +63,7 @@ class ContinuousSignSegmenter:
         self.pause_counter: int = 0
         self.total_frames_processed: int = 0
         self.sentences_segmented: int = 0
+        self._prev_hands = (False, False)   # hand presence in the previous frame (debounce)
 
     def reset(self) -> None:
         """Resets segmenter state."""
@@ -70,6 +71,7 @@ class ContinuousSignSegmenter:
         self.current_frames.clear()
         self.preroll_buffer.clear()
         self.pause_counter = 0
+        self._prev_hands = (False, False)
 
     def is_frame_active(self, frame: np.ndarray) -> bool:
         """
@@ -78,8 +80,14 @@ class ContinuousSignSegmenter:
         - Wrist positions above the rest/drop line (when pose wrist is visible)
         - Motion magnitude
         """
-        lh_detected = bool(frame[self.LEFT_HAND_MASK_IDX] > 0.5)
-        rh_detected = bool(frame[self.RIGHT_HAND_MASK_IDX] > 0.5)
+        lh_now = bool(frame[self.LEFT_HAND_MASK_IDX] > 0.5)
+        rh_now = bool(frame[self.RIGHT_HAND_MASK_IDX] > 0.5)
+        # Debounce: a hand counts only if it was also detected in the previous frame. A hand that pops in for one
+        # frame (resting at the picture edge, camera starting) has a huge velocity spike and would otherwise start
+        # a "signing" segment that the recognizer then has to explain with some word.
+        lh_detected = lh_now and self._prev_hands[0]
+        rh_detected = rh_now and self._prev_hands[1]
+        self._prev_hands = (lh_now, rh_now)
 
         if not lh_detected and not rh_detected:
             return False

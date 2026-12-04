@@ -73,12 +73,22 @@
           <button id="btn-mirror" class="btn"><i data-lucide="flip-horizontal-2"></i>Mirror</button>
           <button id="btn-force-cut" class="btn"><i data-lucide="send-horizontal"></i>Translate now</button>
         </div>
-        <div class="mode-switch" role="group" aria-label="Recognition mode">
-          <span class="mode-label">Mode</span>
-          <div class="segmented">
-            <span class="seg-thumb" aria-hidden="true"></span>
-            <button id="btn-mode-word" class="mode-btn" aria-pressed="false" title="One sign at a time: shows the single word, ends after a short pause">Word</button>
-            <button id="btn-mode-sentence" class="mode-btn active" aria-pressed="true" title="Several signs: builds an English sentence, ends after ~1.4 s pause">Sentence</button>
+        <div class="switches">
+          <div class="mode-switch" role="group" aria-label="Recognition mode">
+            <span class="mode-label">Mode</span>
+            <div class="segmented">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button id="btn-mode-word" class="mode-btn" aria-pressed="false" title="One sign at a time: shows the single word, ends after a short pause">Word</button>
+              <button id="btn-mode-sentence" class="mode-btn active" aria-pressed="true" title="Several signs: builds an English sentence, ends after ~1.4 s pause">Sentence</button>
+            </div>
+          </div>
+          <div class="mode-switch" role="group" aria-label="Signs recognised">
+            <span class="mode-label">Signs</span>
+            <div class="segmented">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button id="btn-vocab-everyday" class="mode-btn" aria-pressed="false" title="366 everyday signs: most accurate">Everyday</button>
+              <button id="btn-vocab-all" class="mode-btn active" aria-pressed="true" title="Every sign the model was trained on (2,304): more words, a little less accurate">All</button>
+            </div>
           </div>
         </div>
       </div>
