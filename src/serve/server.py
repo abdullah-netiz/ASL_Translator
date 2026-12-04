@@ -714,6 +714,11 @@ if static_dir.exists():
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon() -> FileResponse:
+    return FileResponse(_REPO_ROOT / "app" / "static" / "favicon-32.png", media_type="image/png")
+
 @app.get("/")
 async def serve_index() -> FileResponse:
     index_file = app_dir / "index.html"

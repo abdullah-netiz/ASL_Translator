@@ -160,7 +160,8 @@ class ContinuousSignSegmenter:
 
             # Condition 1: Pause or hands dropped after sufficient length
             if self.pause_counter >= self.pause_frames:
-                if curr_len >= self.min_frames:
+                # count only the signing part: the trailing pause frames must not make a twitch look long enough
+                if curr_len - self.pause_counter >= self.min_frames:
                     segment_ready = True
                     cut_reason = "pause_detected"
                 else:
