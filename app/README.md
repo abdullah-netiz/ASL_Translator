@@ -8,7 +8,9 @@ The browser front-end of the ASL translator. It is served by the FastAPI server 
 | `static/js/landmarks.js` | Runs MediaPipe Holistic and converts each frame into the 1,200-number feature vector (bit-for-bit match with `src/extract/normalize.py`) |
 | `static/js/socket.js` | WebSocket client for `/ws/translate`: streams frames, handles `status`, `live_words`, `translation` |
 | `static/js/ui.js` | Camera / IP-webcam input, skeleton drawing, simulation of test clips, rendering of results |
-| `static/css/style.css` | Dark theme, responsive layout |
+| `static/js/resample.js` | Turns MediaPipe's real (possibly slow/uneven) frame rate into exactly 15 fps for the server |
+| `static/js/fx.js` | Presentation animations only (anime.js, rough-notation, Lucide icons): live pipeline diagram, hand-drawn underline, sign chips. Listens to `asl:*` events from `ui.js`; nothing depends on it |
+| `static/css/style.css` | "Paper & ink" editorial theme, responsive layout |
 
 What the user sees:
 

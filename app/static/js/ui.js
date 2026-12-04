@@ -4,6 +4,7 @@
 
 import { LandmarkNormalizer } from "./landmarks.js";
 import { ASLWebSocketClient } from "./socket.js";
+import { Resampler15 } from "./resample.js";
 
 // DOM Elements
 const videoEl = document.getElementById("webcam-video");
@@ -19,6 +20,8 @@ const ipcamStatusEl = document.getElementById("ipcam-status");
 const btnMirror = document.getElementById("btn-mirror");
 const btnForceCut = document.getElementById("btn-force-cut");
 const btnModeWord = document.getElementById("btn-mode-word");
+// Visual-only hooks for fx.js (presentation animations); no logic depends on them.
+const emit = (name, detail = {}) => window.dispatchEvent(new CustomEvent(`asl:${name}`, { detail }));
 const btnModeSentence = document.getElementById("btn-mode-sentence");
 
 // Recognition mode ("word" | "sentence"), remembered per browser.
@@ -74,6 +77,8 @@ const offscreenCtx = offscreenCanvas.getContext("2d");
 
 // State
 let normalizer = new LandmarkNormalizer();
+// Steady 15 fps stream for the server whatever MediaPipe's actual rate on this device (see resample.js)
+let resampler = new Resampler15();
 let wsClient = null;
 let camera = null;
 let isCameraRunning = false;
@@ -88,7 +93,6 @@ let simulationInterval = null;
 // Throttling to target 15 fps
 const TARGET_FPS = 15;
 const FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
-let lastFrameTime = 0;
 let fpsCounter = 0;
 let fpsLastTime = performance.now();
 
@@ -148,18 +152,14 @@ function onHolisticResults(results) {
     fpsLastTime = now;
   }
 
-  // Throttle feature extraction & network streaming to ~15 fps
-  if (now - lastFrameTime < FRAME_INTERVAL_MS) {
-    return;
-  }
-  lastFrameTime = now;
-
-  // Compute 1200-dim feature vector via LandmarkNormalizer
+  // Features for every MediaPipe result; the resampler turns this device's (possibly slow or uneven) rate into
+  // exactly one frame per 1/15 s, which is what the model was trained on.
   const featureVector = normalizer.processFrame(results);
+  const frames = resampler.push(featureVector.subarray(0, 600), now);
 
-  // Stream binary vector across WebSocket
+  // Stream binary vectors across WebSocket
   if (wsClient && wsClient.isConnected) {
-    wsClient.sendFrame(featureVector);
+    for (const f of frames) wsClient.sendFrame(f);
   }
 }
 
@@ -186,43 +186,43 @@ function drawLandmarks(results) {
     // Upper-body pose (shoulders, elbows, wrists only — clean & accurate)
     if (results.poseLandmarks) {
       window.drawConnectors(canvasCtx, results.poseLandmarks, UPPER_BODY_POSE_CONNECTIONS, {
-        color: "rgba(56, 189, 248, 0.75)",
+        color: "rgba(244, 236, 220, 0.85)",
         lineWidth: 3,
       });
       const upperBodyJoints = UPPER_BODY_POSE_INDICES
         .map((i) => results.poseLandmarks[i])
         .filter((pt) => pt && (pt.visibility === undefined || pt.visibility > 0.3));
       window.drawLandmarks(canvasCtx, upperBodyJoints, {
-        color: "#38bdf8",
-        fillColor: "#0284c7",
+        color: "#f4ecdc",
+        fillColor: "#1f1b16",
         lineWidth: 1.5,
         radius: 4,
       });
     }
 
-    // Left hand (emerald green)
+    // Left hand (mustard)
     if (results.leftHandLandmarks) {
       window.drawConnectors(canvasCtx, results.leftHandLandmarks, window.HAND_CONNECTIONS, {
-        color: "#10b981",
+        color: "#e2a72e",
         lineWidth: 2.5,
       });
       window.drawLandmarks(canvasCtx, results.leftHandLandmarks, {
-        color: "#6ee7b7",
-        fillColor: "#059669",
+        color: "#f6d98a",
+        fillColor: "#b07d12",
         lineWidth: 1,
         radius: 3,
       });
     }
 
-    // Right hand (amber/gold)
+    // Right hand (vermilion)
     if (results.rightHandLandmarks) {
       window.drawConnectors(canvasCtx, results.rightHandLandmarks, window.HAND_CONNECTIONS, {
-        color: "#f59e0b",
+        color: "#e0563c",
         lineWidth: 2.5,
       });
       window.drawLandmarks(canvasCtx, results.rightHandLandmarks, {
-        color: "#fcd34d",
-        fillColor: "#d97706",
+        color: "#f3b3a5",
+        fillColor: "#a8321f",
         lineWidth: 1,
         radius: 3,
       });
@@ -232,17 +232,17 @@ function drawLandmarks(results) {
     if (results.faceLandmarks) {
       if (window.FACEMESH_LIPS) {
         window.drawConnectors(canvasCtx, results.faceLandmarks, window.FACEMESH_LIPS, {
-          color: "rgba(244, 63, 94, 0.55)",
+          color: "rgba(224, 86, 60, 0.6)",
           lineWidth: 1.5,
         });
       }
       if (window.FACEMESH_LEFT_EYEBROW && window.FACEMESH_RIGHT_EYEBROW) {
         window.drawConnectors(canvasCtx, results.faceLandmarks, window.FACEMESH_LEFT_EYEBROW, {
-          color: "rgba(56, 189, 248, 0.55)",
+          color: "rgba(244, 236, 220, 0.6)",
           lineWidth: 1.5,
         });
         window.drawConnectors(canvasCtx, results.faceLandmarks, window.FACEMESH_RIGHT_EYEBROW, {
-          color: "rgba(56, 189, 248, 0.55)",
+          color: "rgba(244, 236, 220, 0.6)",
           lineWidth: 1.5,
         });
       }
@@ -296,6 +296,7 @@ async function startCamera() {
     }
 
     isCameraRunning = true;
+    emit("camera", { on: true });
     hasReceivedHolisticResult = false;
     if (btnToggleCamera) {
       btnToggleCamera.textContent = "Stop Local Camera";
@@ -303,6 +304,7 @@ async function startCamera() {
     }
 
     normalizer.reset();
+    resampler.reset();
 
     // Loop frames through Holistic
     async function frameLoop() {
@@ -331,6 +333,7 @@ async function startCamera() {
 
 function stopCamera() {
   isCameraRunning = false;
+  emit("camera", { on: false });
   if (videoEl && videoEl.srcObject) {
     videoEl.srcObject.getTracks().forEach((t) => t.stop());
     videoEl.srcObject = null;
@@ -348,6 +351,7 @@ function stopCamera() {
     hudHands.className = "hud-tag";
   }
   normalizer.reset();
+  resampler.reset();
 }
 
 // ---------------------------------------------------------------------------
@@ -580,8 +584,10 @@ async function startIpcam() {
     ipcamCanvasEl.classList.remove("hidden");
 
     isIpcamRunning = true;
+    emit("camera", { on: true });
     hasReceivedHolisticResult = false;
     normalizer.reset();
+    resampler.reset();
     if (wsClient) wsClient.sendReset();
 
     if (btnToggleIpcam) {
@@ -609,6 +615,7 @@ async function startIpcam() {
 
 function stopIpcam(preserveStatus = false) {
   isIpcamRunning = false;
+  emit("camera", { on: false });
   if (ipcamAbortController) {
     ipcamAbortController.abort();
     ipcamAbortController = null;
@@ -641,6 +648,7 @@ function stopIpcam(preserveStatus = false) {
   }
   if (hudFps) hudFps.textContent = "0 FPS";
   normalizer.reset();
+  resampler.reset();
   if (wsClient) wsClient.sendReset();
 }
 
@@ -672,6 +680,7 @@ function initWebSocket() {
       }
     },
     onStatus: (data) => {
+      emit("status", { is_signing: !!data.is_signing, lh: !!data.lh_detected, rh: !!data.rh_detected });
       if (hudStatus) {
         const handsTag = `L:${data.lh_detected ? "✓" : "–"} R:${data.rh_detected ? "✓" : "–"} | vel:${(data.vel_norm ?? 0).toFixed(2)}`;
         if (data.is_signing) {
@@ -685,6 +694,7 @@ function initWebSocket() {
       }
     },
     onTranslating: (data) => {
+      emit("translating", data);
       if (hudStatus) {
         hudStatus.textContent = `Translating (${data.num_frames} frames)...`;
         hudStatus.className = "hud-tag";
@@ -697,6 +707,7 @@ function initWebSocket() {
       handleTranslationResult(data);
     },
     onLiveWords: (data) => {
+      emit("live", data);
       const ws = (data.words || []).map((w) => `${w.gloss.toUpperCase()} ${Math.round(w.conf * 100)}%`);
       if (bannerMeta && ws.length) bannerMeta.textContent = `Hearing signs: ${ws.join("  ·  ")}`;
     },
@@ -758,6 +769,7 @@ function handleTranslationResult(data) {
     `;
     transcriptList.prepend(item);
   }
+  emit("translation", data);
 }
 
 function escapeHtml(str) {
@@ -866,7 +878,7 @@ async function pollServerStatus() {
     const res = await fetch("/api/status");
     if (res.ok) {
       const data = await res.json();
-      if (valModelType) valModelType.textContent = (data.model_type || "T5").toUpperCase();
+      if (valModelType && data.model_type !== "sign") valModelType.textContent = (data.model_type || "T5").toUpperCase();
       if (valDevice) valDevice.textContent = data.device || "CPU";
       if (inputIpcamUrl && data.default_ipcam_url && !inputIpcamUrl.dataset.userEdited) {
         inputIpcamUrl.value = data.default_ipcam_url;
@@ -916,6 +928,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (btnClearTranscript) {
     btnClearTranscript.addEventListener("click", () => {
       if (transcriptList) transcriptList.innerHTML = "";
+      emit("cleared");
       if (bannerText) {
         bannerText.textContent = "Transcript cleared. Start signing or simulate a clip.";
         bannerText.classList.add("empty");

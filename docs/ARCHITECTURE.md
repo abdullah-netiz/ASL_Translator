@@ -30,6 +30,15 @@ checks that both implementations produce the same values.
 | 598–599 | left / right hand detected flags |
 | 600–1199 | frame-to-frame velocity of 0–599 |
 
+**Steady 15 fps** (`app/static/js/resample.js`, Python twin `src/sign/resample.py`):
+- MediaPipe runs as fast as the viewer's device allows. That may be 5 fps on a weak laptop or 30 fps on a fast one.
+- The model was trained on exactly 15 fps, and the server treats every frame as 1/15 s.
+- The browser therefore emits one frame per 1/15 s tick, blending the two nearest MediaPipe results, and
+  recomputes velocity.
+- On unseen-signer clips, word accuracy at a simulated 7.5 fps device went from 68.2% to 77.5% with this, and at
+  5 fps from 22.5% to 74.8% (15 fps baseline: 80.5%).
+- `tests/test_resample_parity.py` checks that the JS and Python versions give identical output.
+
 Normalisation: origin at the mid-shoulder point, scaled by shoulder width. When the pose is lost, the last good
 centre and scale are reused. An undetected hand is exactly zero. Frames are resampled to 15 fps.
 
