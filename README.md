@@ -55,6 +55,7 @@ copied over, or rebuilt with [docs/TRAINING.md](docs/TRAINING.md).
 | [docs/PROJECT_EXPLAINED.md](docs/PROJECT_EXPLAINED.md) | **Start here to learn the project:** how it was built, every concept with what to search on YouTube, code walkthrough, likely exam questions |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Hardware, software, files and network needed to run, use and train the project |
 | [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | Running and sharing the app, how to sign for best results, troubleshooting |
+| [docs/DEMO_CHECKLIST.md](docs/DEMO_CHECKLIST.md) | Demo-day runbook: pre-flight checks, what to sign, fallbacks if something fails |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How each stage works: landmarks, classifier, decoding, segmentation, composer, safety check |
 | [docs/TRAINING.md](docs/TRAINING.md) | Rebuilding the datasets and models, evaluation scripts, working on the shared PC |
 | [docs/CLOUD.md](docs/CLOUD.md) | Testing Qwen 3B on free cloud GPUs (Kaggle/Colab notebook), student-offer facts, `--composer` choices |
