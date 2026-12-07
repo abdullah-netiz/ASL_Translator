@@ -53,6 +53,44 @@ function setMode(mode) {
       : "Sentence mode: sign several words, then lower your hands.";
   }
 }
+// Word list ("everyday" = 366 curated signs, most accurate | "all" = every trained sign), remembered per browser.
+const btnVocabEveryday = document.getElementById("btn-vocab-everyday");
+const btnVocabAll = document.getElementById("btn-vocab-all");
+let vocabChoice = "all";
+try {
+  const saved = localStorage.getItem("asl-vocab");
+  if (saved === "all" || saved === "everyday") vocabChoice = saved;
+} catch (e) { /* storage unavailable: keep default */ }
+
+function renderVocab(v) {
+  vocabChoice = v;
+  [[btnVocabEveryday, "everyday"], [btnVocabAll, "all"]].forEach(([b, name]) => {
+    if (!b) return;
+    b.classList.toggle("active", v === name);
+    b.setAttribute("aria-pressed", String(v === name));
+  });
+}
+
+async function loadVocab(v) {
+  const el = document.getElementById("vocab-list");
+  if (!el) return;
+  try {
+    const d = await (await fetch(`/api/vocab?list=${encodeURIComponent(v)}`)).json();
+    if (d.lists) {
+      if (btnVocabEveryday && d.lists.everyday) btnVocabEveryday.textContent = `Everyday ${d.lists.everyday}`;
+      if (btnVocabAll && d.lists.all) btnVocabAll.textContent = `All ${d.lists.all.toLocaleString("en-US")}`;
+      if (btnVocabEveryday && !d.lists.everyday) btnVocabEveryday.disabled = true;
+    }
+    if (d.words && d.words.length) el.textContent = `${d.count} supported signs: ` + d.words.join(", ");
+  } catch (e) { /* optional panel */ }
+}
+
+function setVocab(v) {
+  renderVocab(v);
+  try { localStorage.setItem("asl-vocab", v); } catch (e) { /* ignore */ }
+  if (wsClient) wsClient.sendVocab(v);
+  loadVocab(v);
+}
 const btnClearTranscript = document.getElementById("btn-clear-transcript");
 const btnSimulate = document.getElementById("btn-simulate");
 const selectSampleClip = document.getElementById("select-sample-clip");
@@ -668,6 +706,8 @@ function initWebSocket() {
     binaryMode: true,
     mode: recognitionMode,
     onMode: (mode) => renderMode(mode),
+    vocab: vocabChoice,
+    onVocab: (v) => renderVocab(v),
     onConnectionChange: (connected) => {
       if (connDot) {
         connDot.className = "status-dot " + (connected ? "connected" : "disconnected");
@@ -918,6 +958,9 @@ document.addEventListener("DOMContentLoaded", () => {
   renderMode(recognitionMode);
   if (btnModeWord) btnModeWord.addEventListener("click", () => setMode("word"));
   if (btnModeSentence) btnModeSentence.addEventListener("click", () => setMode("sentence"));
+  renderVocab(vocabChoice);
+  if (btnVocabEveryday) btnVocabEveryday.addEventListener("click", () => setVocab("everyday"));
+  if (btnVocabAll) btnVocabAll.addEventListener("click", () => setVocab("all"));
 
   if (btnForceCut) {
     btnForceCut.addEventListener("click", () => {
@@ -938,12 +981,5 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 
-// Supported-word panel (sign recogniser vocabulary)
-(async function loadVocab() {
-  const el = document.getElementById("vocab-list");
-  if (!el) return;
-  try {
-    const d = await (await fetch("/api/vocab")).json();
-    if (d.words && d.words.length) el.textContent = `${d.count} supported signs: ` + d.words.join(", ");
-  } catch (e) { /* optional panel */ }
-})();
+// Supported-word panel (sign recogniser vocabulary), for the chosen word list
+loadVocab(vocabChoice);

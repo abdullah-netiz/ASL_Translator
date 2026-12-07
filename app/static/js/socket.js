@@ -26,6 +26,8 @@ export class ASLWebSocketClient {
     this.onMode = options.onMode || (() => {});
     // "sentence" (several signs -> English sentence) or "word" (one sign -> that word). Re-sent on every (re)connect.
     this.mode = options.mode || "sentence";
+    this.onVocab = options.onVocab || (() => {});
+    this.vocab = options.vocab || null;
     this.onError = options.onError || (() => {});
   }
 
@@ -53,6 +55,7 @@ export class ASLWebSocketClient {
         }
         this.onConnectionChange(true);
         this.sendMode(this.mode);
+        if (this.vocab) this.sendVocab(this.vocab);
       };
 
       this.ws.onclose = () => {
@@ -111,6 +114,10 @@ export class ASLWebSocketClient {
         this.mode = data.mode;
         this.onMode(data.mode);
         break;
+      case "vocab_ack":
+        this.vocab = data.vocab;
+        this.onVocab(data.vocab, data.count);
+        break;
       case "connected":
       case "pong":
       case "reset_ack":
@@ -136,6 +143,13 @@ export class ASLWebSocketClient {
       // Fallback JSON
       const arr = Array.isArray(vector) ? vector : Array.from(vector);
       this.ws.send(JSON.stringify({ type: "frame", landmarks: arr }));
+    }
+  }
+
+  sendVocab(vocab) {
+    this.vocab = vocab;
+    if (this.isConnected && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: "set_vocab", vocab }));
     }
   }
 

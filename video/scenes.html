@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<!-- Exhibition video scenes, rendered frame by frame by video/render.py.
+     Each scene is a pure function of time t (seconds): window.render(t). Open in a browser with
+     ?scene=intro&play to preview it live. Scenes: intro, how, word, sentence, outro. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Exhibition scenes</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,400;1,9..144,600&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#efe6d4; --sheet:#fbf6ea; --ink:#1f1b16; --muted:#6b6156; --vermilion:#d9442b; --mustard:#e2a72e; --sage:#5c7a5b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:var(--paper); color:var(--ink); font-family:"Instrument Sans",sans-serif; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.35; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .scene { position:absolute; inset:0; display:none; }
+  .scene.on { display:block; }
+  .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .serif { font-family:"Fraunces",serif; }
+  .mono { font-family:"IBM Plex Mono",monospace; letter-spacing:.08em; text-transform:uppercase; }
+  svg.hand line { stroke:var(--ink); stroke-width:2.4; stroke-linecap:round; }
+  svg.hand circle { fill:var(--ink); }
+  svg.hand circle.tip { fill:var(--vermilion); }
+
+  /* intro */
+  #intro .hand { width:300px; height:300px; }
+  #intro h1 { font-family:"Fraunces",serif; font-weight:800; font-size:168px; line-height:1; margin-top:30px; display:flex; gap:.34em; position:relative; }
+  #intro h1 span { display:inline-block; }
+  #intro h1 em { font-weight:400; font-style:italic; position:relative; }
+  #intro .ring { position:absolute; left:-46px; top:-20px; width:calc(100% + 92px); height:calc(100% + 40px); overflow:visible; }
+  #intro .ring path { fill:none; stroke:var(--vermilion); stroke-width:5; stroke-linecap:round; }
+  #intro .sub { font-size:44px; color:var(--muted); margin-top:42px; font-family:"Fraunces",serif; font-style:italic; }
+  #intro .shape { margin-top:26px; font-size:26px; color:var(--vermilion); height:34px; }
+
+  /* how it works */
+  #how .head { position:absolute; left:140px; top:120px; }
+  #how .head .mono { font-size:26px; color:var(--vermilion); }
+  #how .head h2 { font-family:"Fraunces",serif; font-size:104px; font-weight:800; margin-top:12px; }
+  #how .row { position:absolute; left:90px; right:90px; top:470px; display:flex; align-items:flex-start; justify-content:space-between; }
+  #how .st { flex:0 0 240px; text-align:center; }
+  #how .box { width:150px; height:150px; margin:0 auto; border:3px solid var(--ink); border-radius:18px; background:var(--sheet);
+    box-shadow:7px 7px 0 var(--ink); display:flex; align-items:center; justify-content:center; }
+  #how .box svg { width:70px; height:70px; stroke:var(--ink); stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  #how .st.hot .box { background:var(--mustard); }
+  #how .st h3 { font-family:"Fraunces",serif; font-size:38px; font-weight:600; margin-top:34px; }
+  #how .st p { font-size:24px; color:var(--muted); margin-top:10px; line-height:1.3; }
+  #how .arrow { flex:0 0 56px; width:56px; height:40px; margin-top:55px; overflow:visible; }
+  #how .arrow path { fill:none; stroke:var(--ink); stroke-width:3; stroke-linecap:round; }
+  #how .foot { position:absolute; left:0; right:0; bottom:110px; text-align:center; font-family:"Fraunces",serif; font-style:italic; font-size:40px; color:var(--muted); }
+
+  /* chapter cards */
+  .card .num { font-family:"Fraunces",serif; font-weight:800; font-size:300px; color:var(--vermilion); line-height:.9; }
+  .card h2 { font-family:"Fraunces",serif; font-weight:800; font-size:140px; margin-top:20px; }
+  .card p { font-size:48px; color:var(--muted); margin-top:30px; font-family:"Fraunces",serif; font-style:italic; }
+  .card .rule { width:0; height:5px; background:var(--ink); margin-top:44px; }
+
+  /* outro */
+  #outro .stats { display:flex; gap:90px; }
+  #outro .stat { width:500px; text-align:center; }
+  #outro .stat b { display:block; font-family:"Fraunces",serif; font-weight:800; font-size:150px; line-height:1; }
+  #outro .stat b i { color:var(--vermilion); font-style:normal; }
+  #outro .stat > span { display:block; font-size:32px; color:var(--muted); margin-top:20px; line-height:1.3; }
+  #outro .sig { margin-top:110px; display:flex; align-items:center; gap:28px; }
+  #outro .sig svg { width:110px; height:110px; }
+  #outro .sig h1 { font-family:"Fraunces",serif; font-weight:800; font-size:80px; }
+  #outro .sig h1 em { font-weight:400; }
+</style>
+</head>
+<body>
+
+<section id="intro" class="scene"><div class="center">
+  <svg class="hand" viewBox="0 0 100 100"></svg>
+  <h1><span>Sign</span><em><span>to</span><svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="1" d="M52 6 C 18 4, 3 30, 6 56 C 9 84, 40 97, 66 92 C 92 86, 99 58, 94 34 C 89 13, 66 2, 40 9"/></svg></em><span>English</span></h1>
+  <div class="sub">Real-time American Sign Language translation</div>
+  <div class="shape mono"></div>
+</div></section>
+
+<section id="how" class="scene">
+  <div class="head"><div class="mono">How it works</div><h2>From hands to a sentence</h2></div>
+  <div class="row"></div>
+  <div class="foot">Everything happens live, in under a second.</div>
+</section>
+
+<section id="word" class="scene card"><div class="center">
+  <div class="num">01</div><h2>Word mode</h2><p>One sign in, one English word out.</p><div class="rule"></div>
+</div></section>
+
+<section id="sentence" class="scene card"><div class="center">
+  <div class="num">02</div><h2>Sentence mode</h2><p>Signs in ASL order become a natural English sentence.</p><div class="rule"></div>
+</div></section>
+
+<section id="outro" class="scene"><div class="center">
+  <div class="stats">
+    <div class="stat"><b data-to="2304" data-fmt="comma">0</b><span>ASL signs it can recognise</span></div>
+    <div class="stat"><b><span data-to="89">0</span><i>%</i></b><span>correct on 366 everyday signs<br>by people it never saw</span></div>
+    <div class="stat"><b data-to="15">0</b><span>frames per second,<br>live in any browser</span></div>
+  </div>
+  <div class="sig"><svg class="hand" viewBox="0 0 100 100"></svg><h1>Sign <em>to</em> English</h1></div>
+</div></section>
+
+<script>
+// ---------- helpers
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));                 // 0..1 progress of t through [a, b]
+const ease = (x) => 1 - Math.pow(1 - x, 3);                        // easeOutCubic
+const back = (x) => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const inout = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fade = (el, t, a, b) => { const k = ease(seg(t, a, b)); el.style.opacity = k; return k; };
+const rise = (el, t, a, b, d = 40) => { const k = fade(el, t, a, b); el.style.transform = `translateY(${(1 - k) * d}px)`; return k; };
+const out = (root, t, a, b) => { root.style.opacity = 1 - inout(seg(t, a, b)); };
+
+// ---------- the hand skeleton (same geometry as the app logo, app/static/js/fx.js)
+const W = [50, 90];
+const T = { open: [[38, 82], [29, 73], [22, 64], [17, 56]], side: [[38, 82], [33, 72], [33, 63], [35, 56]],
+  out: [[38, 82], [28, 79], [18, 76], [9, 73]], tuck: [[38, 82], [40, 74], [45, 69], [50, 68]] };
+const UP = { i: [[41, 60], [38, 44], [36, 33], [35, 24]], m: [[50, 58], [50, 40], [50, 28], [50, 18]],
+  r: [[59, 60], [62, 44], [64, 33], [65, 25]], p: [[67, 65], [73, 52], [77, 44], [80, 37]],
+  iv: [[44, 60], [38, 44], [34, 34], [31, 25]], mv: [[53, 58], [56, 41], [58, 30], [60, 21]] };
+const CURL = { i: [[41, 60], [41, 50], [42, 58], [42, 64]], m: [[50, 58], [50, 48], [51, 56], [51, 62]],
+  r: [[59, 60], [59, 50], [59, 57], [59, 63]], p: [[67, 65], [67, 57], [66, 62], [65, 67]] };
+const SHAPES = [
+  { name: "5 · open hand", pts: [W, ...T.open, ...UP.i, ...UP.m, ...UP.r, ...UP.p] },
+  { name: "A", pts: [W, ...T.side, ...CURL.i, ...CURL.m, ...CURL.r, ...CURL.p] },
+  { name: "L", pts: [W, ...T.out, ...UP.i, ...CURL.m, ...CURL.r, ...CURL.p] },
+  { name: "V", pts: [W, ...T.tuck, ...UP.iv, ...UP.mv, ...CURL.r, ...CURL.p] },
+  { name: "I love you", pts: [W, ...T.out, ...UP.i, ...CURL.m, ...CURL.r, ...UP.p] },
+];
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+const TIPS = new Set([4, 8, 12, 16, 20]);
+function makeHand(svg) {
+  const NS = "http://www.w3.org/2000/svg";
+  const lines = BONES.map(() => svg.appendChild(document.createElementNS(NS, "line")));
+  const dots = SHAPES[0].pts.map((_, i) => { const c = svg.appendChild(document.createElementNS(NS, "circle"));
+    c.setAttribute("r", TIPS.has(i) ? 3.2 : 1.9); if (TIPS.has(i)) c.classList.add("tip"); return c; });
+  // draw(pts, drawn): drawn 0..1 sketches the bones in one after another
+  return (pts, drawn = 1) => {
+    lines.forEach((l, k) => { const [a, b] = BONES[k], f = clamp(drawn * BONES.length - k);
+      l.setAttribute("x1", pts[a][0]); l.setAttribute("y1", pts[a][1]);
+      l.setAttribute("x2", pts[a][0] + (pts[b][0] - pts[a][0]) * f); l.setAttribute("y2", pts[a][1] + (pts[b][1] - pts[a][1]) * f);
+      l.style.opacity = f > 0 ? 1 : 0; });
+    dots.forEach((c, i) => { c.setAttribute("cx", pts[i][0]); c.setAttribute("cy", pts[i][1]);
+      const k = BONES.findIndex(([a, b]) => b === i || a === i); c.style.opacity = clamp(drawn * BONES.length - k); });
+  };
+}
+const lerpPts = (A, B, k) => A.map((p, i) => [p[0] + (B[i][0] - p[0]) * k, p[1] + (B[i][1] - p[1]) * k]);
+// shape sequence over time: hold each shape `hold` s, morph `morph` s
+function handAt(t, t0, hold = .55, morph = .35) {
+  const step = hold + morph, n = SHAPES.length; let x = Math.max(0, t - t0);
+  let i = Math.floor(x / step); if (i >= n - 1) return { pts: SHAPES[n - 1].pts, name: SHAPES[n - 1].name };
+  const r = x - i * step, k = inout(clamp((r - hold) / morph));
+  return { pts: lerpPts(SHAPES[i].pts, SHAPES[i + 1].pts, k), name: SHAPES[k > .5 ? i + 1 : i].name };
+}
+
+// ---------- scenes: { dur, render(t) }
+const S = {};
+
+S.intro = (() => {
+  const root = $("#intro"), hand = makeHand($("svg.hand", root)), words = $$("h1 > span, h1 > em", root);
+  const ring = $(".ring path", root), sub = $(".sub", root), shape = $(".shape", root), svg = $("svg.hand", root);
+  return { dur: 8, render(t) {
+    root.style.opacity = 1;
+    const h = handAt(t, 3.4);
+    hand(h.pts, ease(seg(t, .2, 1.8)));
+    svg.style.transform = `scale(${.9 + .1 * ease(seg(t, .2, 1.8))})`;
+    words.forEach((w, i) => { const k = back(seg(t, 1.2 + i * .18, 1.9 + i * .18)); w.style.opacity = clamp(k * 2);
+      w.style.transform = `translateY(${(1 - k) * 60}px)`; });
+    const rk = ease(seg(t, 2.3, 3.0)); ring.style.strokeDasharray = 1; ring.style.strokeDashoffset = 1 - rk; ring.style.opacity = rk > 0 ? 1 : 0;
+    rise(sub, t, 2.8, 3.6, 24);
+    shape.textContent = t > 3.2 ? h.name : ""; fade(shape, t, 3.2, 3.6);
+    out(root, t, 7.3, 8);
+  } };
+})();
+
+S.how = (() => {
+  const root = $("#how"), row = $(".row", root);
+  const ICON = { // simple line icons (Lucide-style, drawn inline so the render needs no network)
+    camera: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+    landmarks: '<circle cx="5" cy="6" r="1.6"/><circle cx="12" cy="4" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="8" cy="14" r="1.6"/><circle cx="16" cy="15" r="1.6"/><circle cx="12" cy="20" r="1.6"/><path d="M5 6l3 8M12 4l-4 10M19 7l-3 8M8 14l4 6M16 15l-4 5"/>',
+    model: '<rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8"/>',
+    words: '<path d="M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13"/>',
+    qwen: '<path d="M12 20h9"/><path d="M16.4 3.6a2 2 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    english: '<path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>',
+  };
+  const STAGES = [["camera", "Camera", "any phone<br>or laptop"], ["landmarks", "Landmarks", "hand &amp; body points,<br>15 times a second"],
+    ["model", "Sign model", "a transformer reads<br>the movement"], ["words", "Words", "TOMORROW<br>GO SCHOOL"],
+    ["qwen", "Qwen 2.5", "a fine-tuned AI<br>writes the sentence"], ["english", "English", "“I will go to school<br>tomorrow.”"]];
+  STAGES.forEach(([k, name, sub], i) => {
+    if (i) row.insertAdjacentHTML("beforeend", `<svg class="arrow" viewBox="0 0 80 40"><path pathLength="1" d="M4 22 C 24 12, 48 30, 72 18"/><path pathLength="1" d="M62 10 L73 18 L63 27"/></svg>`);
+    row.insertAdjacentHTML("beforeend", `<div class="st"><div class="box"><svg viewBox="0 0 24 24">${ICON[k]}</svg></div><h3>${name}</h3><p>${sub}</p></div>`);
+  });
+  const head = $(".head", root), sts = $$(".st", root), arrows = $$(".arrow", root), foot = $(".foot", root);
+  const STEP = .75, T0 = 1.0;
+  return { dur: 10, render(t) {
+    root.style.opacity = 1;
+    rise(head, t, 0, .8);
+    sts.forEach((s, i) => { const a = T0 + i * STEP, k = back(seg(t, a, a + .5));
+      s.style.opacity = clamp(k * 2); s.style.transform = `translateY(${(1 - k) * 50}px) rotate(${(1 - k) * (i % 2 ? 4 : -4)}deg)`;
+      // a highlight travels along the pipeline after everything is on screen
+      const hot = T0 + STEP * 6 + .3 + i * .28; s.classList.toggle("hot", t >= hot && t < hot + .5); });
+    arrows.forEach((a, i) => { const st = T0 + i * STEP + .35; $$("path", a).forEach((p, j) => {
+      const k = ease(seg(t, st + j * .2, st + j * .2 + .35)); p.style.strokeDasharray = 1; p.style.strokeDashoffset = 1 - k; p.style.opacity = k > 0 ? 1 : 0; }); });
+    rise(foot, t, 7.0, 7.8, 20);
+    out(root, t, 9.3, 10);
+  } };
+})();
+
+const card = (id) => {
+  const root = $("#" + id), num = $(".num", root), h = $("h2", root), p = $("p", root), rule = $(".rule", root);
+  return { dur: 3.5, render(t) {
+    root.style.opacity = 1;
+    const k = back(seg(t, 0, .6)); num.style.opacity = clamp(k * 2); num.style.transform = `scale(${.7 + .3 * k}) rotate(${(1 - k) * -6}deg)`;
+    rise(h, t, .25, .85, 50); rise(p, t, .55, 1.15, 30);
+    rule.style.width = 420 * ease(seg(t, .8, 1.5)) + "px";
+    out(root, t, 2.9, 3.5);
+  } };
+};
+S.word = card("word"); S.sentence = card("sentence");
+
+S.outro = (() => {
+  const root = $("#outro"), stats = $$(".stat", root), sig = $(".sig", root), hand = makeHand($(".sig svg", root));
+  const nums = $$("[data-to]", root);
+  return { dur: 8, render(t) {
+    root.style.opacity = 1;
+    stats.forEach((s, i) => rise(s, t, .2 + i * .3, .9 + i * .3, 50));
+    nums.forEach((n, i) => { const v = Math.round(+n.dataset.to * ease(seg(t, .3 + i * .3, 1.9 + i * .3)));
+      n.textContent = n.dataset.fmt === "comma" ? v.toLocaleString("en-US") : v; });
+    rise(sig, t, 2.6, 3.3, 30);
+    hand(handAt(t, 3.4, .5, .3).pts, ease(seg(t, 2.6, 3.6)));
+    out(root, t, 7.2, 8);   // ends on plain paper, the same frame the intro starts on: the loop is seamless
+  } };
+})();
+
+// ---------- driver
+const params = new URLSearchParams(location.search);
+window.SCENES = Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v.dur]));
+window.show = (name) => { $$(".scene").forEach((s) => s.classList.toggle("on", s.id === name)); };
+window.render = (name, t) => { S[name].render(t); };
+const sc = params.get("scene") || "intro"; show(sc); render(sc, 0);
+if (params.has("play")) { const t0 = performance.now(); const tick = () => { const t = (performance.now() - t0) / 1000 % (S[sc].dur + .5);
+  render(sc, t); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+</script>
+</body>
+</html>

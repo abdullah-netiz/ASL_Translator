@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.22, pytest-9.2.0, pluggy-1.7.0 -- /home/asl/Downloads/ASL/ASL_Translator/.venv/bin/python
+rootdir: /home/asl/Downloads/ASL/ASL_Translator
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 1 item
+
+tests/test_overfit_small.py::test_overfit_small_dataset PASSED           [100%]
+
+============================== 1 passed in 37.62s ==============================

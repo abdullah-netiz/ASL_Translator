@@ -17,13 +17,22 @@ Useful options:
 
 | Option | Effect |
 |---|---|
-| `--vocab all` | Recognise all 2,304 words instead of the 366-word everyday list (more words, lower accuracy: 76% vs 89%) |
+| `--vocab all` | Make "all 2,304 words" the server default (the dashboard's **Signs** switch chooses per browser anyway) |
 | `--vocab path/to/list.txt` | Recognise only the words in your own list (one word per line); fewer words = higher accuracy |
 | `--pause-frames 30` | Wait longer (2 s instead of 1.4 s) before ending a sentence |
 | `--min-raw 0.3` | Stricter: fewer false words when you sign something outside the list, but misses more real signs. Default 0.2; `0` = old, most permissive behaviour |
+| `--save-segments data/live_segments` | Keep each live segment (landmark numbers and the result, no video; newest 500) to find out later why a word was or was not recognised |
 | `--port 8080` | Use a different port |
 
-The words currently active are shown in the dashboard's vocabulary panel and at `http://localhost:8000/api/vocab`.
+The **Signs** switch in the dashboard chooses the word list, per browser:
+
+| Signs | Words | Single words (unseen signers) | Sentences of 3–4 signs: words found / fully correct |
+|---|---|---|---|
+| **Everyday** | 366 everyday and classroom words | 89% | 77% / 43% |
+| **All** | every trained sign, 2,304 | 76% | 64% / 22% |
+
+Use **Everyday** for a demo unless you need a word that is only in **All**. The active words are listed in the
+dashboard's "Supported signs" panel and at `http://localhost:8000/api/vocab?list=all`.
 
 ## 2. Open it on a phone or another laptop
 

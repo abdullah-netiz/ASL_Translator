@@ -173,11 +173,34 @@ async def get_status() -> dict[str, Any]:
 
 
 @app.get("/api/vocab")
-async def get_vocab() -> dict[str, Any]:
-    """Words the sign recogniser can currently understand (for the dashboard's help panel)."""
+async def get_vocab(word_list: str | None = Query(None, alias="list")) -> dict[str, Any]:
+    """Words the sign recogniser understands (for the dashboard's help panel).
+    ?list=everyday (curated list, higher accuracy) or ?list=all (every trained word); default = server default."""
     p = await get_pipeline_async()
-    words = list(getattr(p, "active_words", [g for g in getattr(p, "glosses", []) if g != "_none_"]))
-    return {"count": len(words), "words": sorted(words)}
+    if hasattr(p, "words"):
+        name = p._list(word_list)
+        words = p.words(name)
+        lists = {k: len(p.words(k)) for k in p.lists}
+        return {"list": name, "default": p.default_list, "lists": lists, "count": len(words), "words": sorted(words)}
+    words = [g for g in getattr(p, "glosses", []) if g != "_none_"]
+    return {"list": "all", "default": "all", "lists": {"all": len(words)}, "count": len(words), "words": sorted(words)}
+
+
+def _save_segment(seg: np.ndarray, info: dict[str, Any]) -> None:
+    """--save-segments: keep live segments (landmark numbers only, no video) to check recognition problems later."""
+    d = server_config.get("save_segments")
+    if not d:
+        return
+    try:
+        out = Path(d); out.mkdir(parents=True, exist_ok=True)
+        stem = time.strftime("%Y%m%d-%H%M%S") + f"-{int(time.time() * 1000) % 1000:03d}"
+        np.save(out / f"{stem}.npy", seg.astype(np.float32))
+        (out / f"{stem}.json").write_text(json.dumps(info))
+        old = sorted(out.glob("*.npy"))[:-500]              # keep the newest 500
+        for f in old:
+            f.unlink(missing_ok=True); f.with_suffix(".json").unlink(missing_ok=True)
+    except Exception as exc:  # never break the live stream for a debug copy
+        logger.warning("Could not save segment: %s", exc)
 
 
 @app.get("/api/sample-clips")
@@ -501,11 +524,20 @@ async def websocket_translate(websocket: WebSocket) -> None:
     SENTENCE_PAUSE = segmenter.pause_frames
     WORD_PAUSE = server_config.get("word_pause_frames") or 9          # ~0.6 s @ 15 fps
     mode = "sentence"
+    # Word list per connection: "everyday" (curated, more accurate) or "all" (every trained word).
+    # The dashboard switches with {"type": "set_vocab", "vocab": "all"}.
+    vocab = getattr(p, "default_list", None)
 
     def run_translate(seg_arr: np.ndarray) -> dict[str, Any]:
         if is_sign and mode == "word":
-            return p.translate_word(seg_arr)
-        return p.translate(seg_arr)
+            res = p.translate_word(seg_arr, vocab=vocab)
+        elif is_sign:
+            res = p.translate(seg_arr, vocab=vocab)
+        else:
+            return p.translate(seg_arr)
+        _save_segment(seg_arr, {"mode": mode, "vocab": vocab, "text": res.get("text"), "glosses": res.get("glosses"),
+                                "alternatives": res.get("alternatives", []), "frames": len(seg_arr)})
+        return res
 
     def result_msg(t_res: dict[str, Any], reason: str) -> dict[str, Any]:
         return {
@@ -514,6 +546,7 @@ async def websocket_translate(websocket: WebSocket) -> None:
             "glosses": t_res.get("glosses", []),
             "alternatives": t_res.get("alternatives", []),
             "mode": mode,
+            "vocab": vocab,
             "tokens": t_res["tokens"],
             "num_tokens": t_res["num_tokens"],
             "num_frames": t_res["num_frames"],
@@ -531,6 +564,8 @@ async def websocket_translate(websocket: WebSocket) -> None:
         "message": "Connected to ASL Translation WebSocket server.",
         "mode": mode,
         "modes": ["sentence", "word"] if is_sign else ["sentence"],
+        "vocab": vocab,
+        "vocabs": {k: len(p.words(k)) for k in p.lists} if is_sign else {},
     })
 
     frame_counter = 0
@@ -566,6 +601,14 @@ async def websocket_translate(websocket: WebSocket) -> None:
                         segmenter.pause_frames = WORD_PAUSE if mode == "word" else SENTENCE_PAUSE
                         segmenter.reset()
                     await websocket.send_json({"type": "mode_ack", "mode": mode})
+                    continue
+                elif msg_type == "set_vocab":
+                    want = data.get("vocab")
+                    if is_sign and want in p.lists:
+                        vocab = want
+                        segmenter.reset()
+                    await websocket.send_json({"type": "vocab_ack", "vocab": vocab,
+                                               "count": len(p.words(vocab)) if is_sign else 0})
                     continue
                 elif msg_type == "reset":
                     segmenter.reset()
@@ -612,9 +655,9 @@ async def websocket_translate(websocket: WebSocket) -> None:
             if is_sign and info["is_signing"] and frame_counter % 8 == 0 and len(segmenter.current_frames) >= 10:
                 cur = np.array(segmenter.current_frames, dtype=np.float32)
                 if mode == "word":
-                    words = (await asyncio.to_thread(p.recognize_word, cur))[0]
+                    words = (await asyncio.to_thread(p.recognize_word, cur, 3, vocab))[0]
                 else:
-                    words = await asyncio.to_thread(p.recognize, cur)
+                    words = await asyncio.to_thread(p.recognize, cur, vocab)
                 await websocket.send_json({"type": "live_words", "words": [{"gloss": g, "conf": round(c, 2)} for g, c in words]})
 
             # Send periodic state update back to client (every 3 frames)
@@ -671,6 +714,11 @@ if static_dir.exists():
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon() -> FileResponse:
+    return FileResponse(_REPO_ROOT / "app" / "static" / "favicon-32.png", media_type="image/png")
+
 @app.get("/")
 async def serve_index() -> FileResponse:
     index_file = app_dir / "index.html"
@@ -697,6 +745,9 @@ def main() -> None:
     parser.add_argument("--min-raw", type=float, default=None,
                         help="Raw-probability floor for a sign (default 0.2). Higher = fewer false words for signs outside "
                              "the word list, lower = more words recognised. 0 = old behaviour")
+    parser.add_argument("--save-segments", default=None, metavar="DIR",
+                        help="Save every live segment (landmark numbers + result, no video) to DIR, newest 500 kept. "
+                             "Useful to check why a word was (not) recognised")
     parser.add_argument("--ipcam-url", default=DEFAULT_IPCAM_URL, help="Default IP Webcam stream URL")
     args = parser.parse_args()
 
@@ -709,6 +760,7 @@ def main() -> None:
     server_config["ipcam_url"] = args.ipcam_url
     server_config["vocab"] = args.vocab
     server_config["min_raw"] = args.min_raw
+    server_config["save_segments"] = args.save_segments
     if args.composer != "auto":
         server_config["composer"] = None if args.composer == "none" else args.composer
 

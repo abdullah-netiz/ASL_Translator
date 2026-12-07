@@ -10,7 +10,7 @@ same-origin, so the dashboard works unchanged behind a tunnel. On an HTTPS page 
 | `GET /` | The dashboard (`app/index.html`) |
 | `GET /health` | `{"status": "healthy", "model_type": "sign", "device": "cuda", "beam_size": 1}` |
 | `GET /api/status` | Model type, device, checkpoint path, default IP-webcam URL |
-| `GET /api/vocab` | `{"count": 366, "words": ["afternoon", "again", ...]}`: words currently recognisable |
+| `GET /api/vocab?list=everyday` | `{"list": "everyday", "default": "everyday", "lists": {"all": 2304, "everyday": 366}, "count": 366, "words": [...]}`: words of a list (`everyday` or `all`; no `list` = server default) |
 | `GET /api/sample-clips` | Test clips the dashboard can simulate (`<word>__<video_id>.npy`) |
 | `GET /api/clip/{split}/{clip_name}` | Landmark frames of one sample clip |
 | `POST /api/translate` | Body `{"landmarks": [[1200 floats], ...]}`; same result object as a WebSocket `translation` |
@@ -27,6 +27,7 @@ same-origin, so the dashboard works unchanged behind a tunnel. On an HTTPS page 
 | Binary, 4,800 bytes | One frame: 1,200 little-endian float32 values (layout in [ARCHITECTURE.md](ARCHITECTURE.md#1-landmarks-browser-and-python-identical)), 15 frames per second |
 | `{"type": "frame", "landmarks": [1200 floats]}` | Same as above, as JSON |
 | `{"type": "force_cut"}` | Translate whatever is buffered now (needs ≥ 3 frames, otherwise a `notice` is sent) |
+| `{"type": "set_vocab", "vocab": "all"}` | Word list for this connection: `"everyday"` (366 curated signs, most accurate) or `"all"` (every trained sign). Server replies `vocab_ack` |
 | `{"type": "set_mode", "mode": "word"}` | `"word"`: one sign → that word, ~0.6 s pause ends it, no sentence composer. `"sentence"` (default): several signs → English sentence, ~1.4 s pause. Server replies `mode_ack` |
 | `{"type": "reset"}` | Clear the segmenter buffer |
 | `{"type": "ping"}` | Server answers `pong` |
@@ -39,6 +40,7 @@ Frames with the wrong size are ignored.
 |---|---|---|
 | `connected` | On connect | `model_type`, `device`, `message`, `mode`, `modes` |
 | `mode_ack` | After `set_mode` | `mode`: the mode now active |
+| `vocab_ack` | After `set_vocab` | `vocab`: the list now active, `count`: its number of words |
 | `status` | Every 3 frames | `is_signing`, `buffered_frames`, `pause_counter`, `vel_norm`, `lh_detected`, `rh_detected` |
 | `live_words` | Every 8 frames while signing (once ≥ 10 frames are buffered) | `words: [{"gloss", "conf"}]`: words recognised so far in this sentence |
 | `translating` | Sentence finished, recognition starts | `num_frames`, `reason` (`pause_detected`, `max_duration_reached`, `force_cut`) |

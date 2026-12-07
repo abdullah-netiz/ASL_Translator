@@ -1,0 +1,440 @@
+{
+ "cases": [
+  {
+   "group": "http",
+   "name": "GET /health",
+   "input": "-",
+   "expected": "status ok",
+   "output": "healthy",
+   "pass": true
+  },
+  {
+   "group": "http",
+   "name": "GET /api/vocab?list=all",
+   "input": "-",
+   "expected": "2,304 words",
+   "output": 2304,
+   "pass": true
+  },
+  {
+   "group": "boundary",
+   "name": "GET /api/vocab?list=bogus",
+   "input": "unknown list",
+   "expected": "falls back to default list",
+   "output": "everyday (366)",
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "HELLO ME DEAF (P47)",
+   "input": "99 frames",
+   "expected": "hello me deaf",
+   "output": {
+    "words": [
+     "hello",
+     "me",
+     "deaf"
+    ],
+    "english": "Hello, I am deaf.",
+    "recall": "3/3"
+   },
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "YOU NAME WHAT (P47)",
+   "input": "104 frames",
+   "expected": "you name what",
+   "output": {
+    "words": [
+     "you",
+     "name",
+     "what"
+    ],
+    "english": "What is your name?",
+    "recall": "3/3"
+   },
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "TOMORROW ME GO SCHOOL (P15)",
+   "input": "188 frames",
+   "expected": "tomorrow me go school",
+   "output": {
+    "words": [
+     "tomorrow",
+     "answer",
+     "school"
+    ],
+    "english": "The answer will be at school tomorrow.",
+    "recall": "2/4"
+   },
+   "pass": false
+  },
+  {
+   "group": "sentence",
+   "name": "ME WANT DRINK WATER (P35)",
+   "input": "116 frames",
+   "expected": "me want drink water",
+   "output": {
+    "words": [
+     "me",
+     "want",
+     "drink",
+     "water"
+    ],
+    "english": "I want to drink water.",
+    "recall": "4/4"
+   },
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "ME NOT UNDERSTAND (P49)",
+   "input": "63 frames",
+   "expected": "me not understand",
+   "output": {
+    "words": [
+     "me",
+     "not",
+     "understand"
+    ],
+    "english": "I do not understand.",
+    "recall": "3/3"
+   },
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "THANK_YOU HELP ME (P48)",
+   "input": "73 frames",
+   "expected": "thank_you help me",
+   "output": {
+    "words": [
+     "good",
+     "help"
+    ],
+    "english": "Good help.",
+    "recall": "1/3"
+   },
+   "pass": false
+  },
+  {
+   "group": "sentence",
+   "name": "WHERE BATHROOM (P47)",
+   "input": "69 frames",
+   "expected": "where bathroom",
+   "output": {
+    "words": [
+     "where",
+     "bathroom"
+    ],
+    "english": "Where is the bathroom?",
+    "recall": "2/2"
+   },
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "MY MOTHER TEACHER (P35)",
+   "input": "89 frames",
+   "expected": "my mother teacher",
+   "output": {
+    "words": [
+     "my",
+     "mother"
+    ],
+    "english": "My mother.",
+    "recall": "2/3"
+   },
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "FRIEND HAPPY (P48)",
+   "input": "49 frames",
+   "expected": "friend happy",
+   "output": {
+    "words": [
+     "friend"
+    ],
+    "english": "Friend.",
+    "recall": "1/2"
+   },
+   "pass": true
+  },
+  {
+   "group": "sentence",
+   "name": "ME LIKE BOOK (P42)",
+   "input": "66 frames",
+   "expected": "me like book",
+   "output": {
+    "words": [
+     "sorry",
+     "like"
+    ],
+    "english": "I'm sorry like that.",
+    "recall": "1/3"
+   },
+   "pass": false
+  },
+  {
+   "group": "word",
+   "name": "HELLO (P15)",
+   "input": "32 frames",
+   "expected": "hello",
+   "output": {
+    "word": "hello",
+    "top3": [
+     "hello",
+     "hear",
+     "breakfast"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "WATER (P15)",
+   "input": "64 frames",
+   "expected": "water",
+   "output": {
+    "word": "water",
+    "top3": [
+     "water",
+     "talk",
+     "six"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "SCHOOL (P15)",
+   "input": "36 frames",
+   "expected": "school",
+   "output": {
+    "word": "school",
+    "top3": [
+     "school",
+     "paper",
+     "movie"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "TEACHER (P15)",
+   "input": "38 frames",
+   "expected": "teacher",
+   "output": {
+    "word": "teacher",
+    "top3": [
+     "teacher",
+     "teach",
+     "none"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "FRIEND (P15)",
+   "input": "35 frames",
+   "expected": "friend",
+   "output": {
+    "word": "friend",
+    "top3": [
+     "friend",
+     "month",
+     "when"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "BOOK (P15)",
+   "input": "35 frames",
+   "expected": "book",
+   "output": {
+    "word": "book",
+    "top3": [
+     "book",
+     "some",
+     "class"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "MOTHER (P15)",
+   "input": "35 frames",
+   "expected": "mother",
+   "output": {
+    "word": "mother",
+    "top3": [
+     "mother",
+     "parents",
+     "father"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "HAPPY (P15)",
+   "input": "63 frames",
+   "expected": "happy",
+   "output": {
+    "word": "happy",
+    "top3": [
+     "happy",
+     "feel",
+     "mad"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "HELP (P15)",
+   "input": "61 frames",
+   "expected": "help",
+   "output": {
+    "word": "help",
+    "top3": [
+     "help",
+     "call",
+     "watch"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "word",
+   "name": "UNDERSTAND (P15)",
+   "input": "33 frames",
+   "expected": "understand",
+   "output": {
+    "word": "understand",
+    "top3": [
+     "understand",
+     "warm",
+     "many"
+    ]
+   },
+   "pass": true
+  },
+  {
+   "group": "invalid",
+   "name": "wrong-size binary, bad JSON, 3-number frame",
+   "input": "malformed messages",
+   "expected": "ignored, connection stays open",
+   "output": "pong",
+   "pass": true
+  },
+  {
+   "group": "invalid",
+   "name": "unknown mode / word list",
+   "input": "set_mode bogus, set_vocab bogus",
+   "expected": "keeps previous setting",
+   "output": {
+    "mode_ack": "sentence",
+    "vocab_ack": "everyday"
+   },
+   "pass": true
+  },
+  {
+   "group": "boundary",
+   "name": "8 s of empty frames (no person)",
+   "input": "120 zero frames",
+   "expected": "no translation",
+   "output": 0,
+   "pass": true
+  },
+  {
+   "group": "boundary",
+   "name": "4-frame twitch (0.27 s)",
+   "input": "4 frames + idle",
+   "expected": "discarded (below 10-frame minimum)",
+   "output": 0,
+   "pass": true
+  },
+  {
+   "group": "boundary",
+   "name": "'Translate now' with almost nothing buffered",
+   "input": "4 frames + force_cut",
+   "expected": "translation or polite notice, no crash",
+   "output": "(no sign recognised)",
+   "pass": true
+  },
+  {
+   "group": "boundary",
+   "name": "body visible, hands never detected",
+   "input": "99 frames",
+   "expected": "no translation",
+   "output": 0,
+   "pass": true
+  },
+  {
+   "group": "boundary",
+   "name": "continuous signing longer than 20 s",
+   "input": "1159 frames",
+   "expected": "split at the 300-frame limit",
+   "output": [
+    "max_duration_reached",
+    "max_duration_reached",
+    "max_duration_reached",
+    "pause_detected"
+   ],
+   "pass": true
+  },
+  {
+   "group": "consistency",
+   "name": "3x HELLO ME DEAF",
+   "input": "same frames",
+   "expected": "identical output 3 times",
+   "output": "1 distinct",
+   "pass": true
+  },
+  {
+   "group": "consistency",
+   "name": "3x YOU NAME WHAT",
+   "input": "same frames",
+   "expected": "identical output 3 times",
+   "output": "1 distinct",
+   "pass": true
+  },
+  {
+   "group": "consistency",
+   "name": "3x TOMORROW ME GO SCHOOL",
+   "input": "same frames",
+   "expected": "identical output 3 times",
+   "output": "1 distinct",
+   "pass": true
+  },
+  {
+   "group": "consistency",
+   "name": "3x word HELLO",
+   "input": "same frames",
+   "expected": "identical output 3 times",
+   "output": "1 distinct",
+   "pass": true
+  },
+  {
+   "group": "consistency",
+   "name": "3x word WATER",
+   "input": "same frames",
+   "expected": "identical output 3 times",
+   "output": "1 distinct",
+   "pass": true
+  }
+ ],
+ "started": "2026-12-04 12:34:08",
+ "passed": 32,
+ "total": 35
+}

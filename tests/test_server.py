@@ -50,11 +50,11 @@ def test_segmenter_detects_active_signing_and_pause(segmenter):
     active_frame[65] = 0.5
     active_frame[600:] = 1.0  # Motion
 
-    # Feed 15 active frames
-    for _ in range(15):
+    # Feed 15 active frames (hands must be seen in 2 consecutive frames before they count: flicker debounce)
+    for i in range(15):
         ready, data, info = segmenter.process_frame(active_frame)
         assert not ready
-        assert info["is_signing"]
+        assert info["is_signing"] == (i >= 1)
 
     # Now feed pause frames (empty / dropped hands)
     pause_frame = np.zeros(1200, dtype=np.float32)
@@ -178,3 +178,24 @@ def test_ipcam_endpoints_and_status():
     res_bad = client.get("/api/ipcam/test", params={"url": "ftp://172.15.45.93:8080/video"})
     assert res_bad.status_code == 400
 
+
+
+def test_segmenter_ignores_single_frame_hand_flicker(segmenter):
+    """A hand that pops into view for single frames (resting at the picture edge) must not start a segment."""
+    hand = np.zeros(1200, dtype=np.float32)
+    hand[598] = 1.0; hand[61] = 0.5; hand[600:] = 1.0
+    empty = np.zeros(1200, dtype=np.float32)
+    for _ in range(20):
+        _, _, info = segmenter.process_frame(hand)
+        assert not info["is_signing"]
+        _, _, info = segmenter.process_frame(empty)
+        assert not info["is_signing"]
+
+
+def test_drop_repeats():
+    from src.sign.recognizer import SignTranslator
+    d = SignTranslator.drop_repeats
+    assert d([("want", .6), ("want", .9), ("water", .8)]) == [("want", .9), ("water", .8)]          # same sign twice
+    assert d([("dog", .7), ("want", .8), ("dog", .5)]) == [("dog", .7), ("want", .8)]               # re-detection
+    assert d([("me", .9), ("go", .8), ("school", .9), ("me", .7)]) == [("me", .9), ("go", .8), ("school", .9), ("me", .7)]  # pronoun copy
+    assert d([("a", .9), ("b", .9), ("c", .9), ("d", .9), ("a", .9)])[-1] == ("a", .9)              # far apart: kept

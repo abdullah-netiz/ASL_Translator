@@ -236,6 +236,10 @@ only the recognised words if a sentence would add anything that wasn't signed.
 | Multi-scale sliding window | Windows of 20/30/42 frames every 3 frames | `src/sign/recognizer.py: _windows` |
 | Greedy NMS | Keep the most confident window, drop overlapping ones, repeat | `src/sign/recognizer.py: recognize` |
 | Active-vocabulary masking + raw-probability floor | Only listed words; reject signs whose real probability is low | `src/sign/recognizer.py` |
+| Per-class threshold calibration ("attractor" classes) | Words the model guesses on non-sign input (DOG, PHONE, MOVIE) need more confidence: floor = 0.2 + √(how often it is the fallback guess). Search: *per-class threshold calibration*, *false positive rate classifier* | `src/sign/attractors.py` |
+| Window voting (temporal consistency) | In a sentence, a word must be found by ≥ 2 overlapping windows; one-window flukes are dropped. Search: *temporal smoothing action detection* | `src/sign/recognizer.py: recognize` |
+| De-duplication of repeated detections | Same word twice in a row → one; a content word re-detected within 3 words → dropped; pronoun copies kept (ME GO SCHOOL ME). Search: *CTC collapse repeats*, *ASL pronoun copy* | `src/sign/recognizer.py: drop_repeats` |
+| Debouncing | A hand counts only if seen in 2 frames in a row, so one-frame flickers do not start a segment. Search: *debounce signal* | `src/serve/segmenter.py: is_frame_active` |
 | Pause/motion segmentation | State machine: signing → 21 idle frames → cut | `src/serve/segmenter.py` |
 | LoRA fine-tuning | Train small low-rank matrices added to Qwen's layers; base weights frozen | `scripts/train_composer.py` |
 | Greedy decoding | Always pick the most likely next token | `src/sign/composer.py: compose` |

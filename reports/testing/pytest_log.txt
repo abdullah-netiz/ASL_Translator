@@ -1,0 +1,48 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.22, pytest-9.2.0, pluggy-1.7.0 -- /home/asl/Downloads/ASL/ASL_Translator/.venv/bin/python
+rootdir: /home/asl/Downloads/ASL/ASL_Translator
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 34 items / 1 deselected / 33 selected
+
+tests/test_dataset.py::test_dataset_loading PASSED                       [  3%]
+tests/test_dataset.py::test_collate_fn PASSED                            [  6%]
+tests/test_dataset.py::test_length_bucket_batch_sampler PASSED           [  9%]
+tests/test_dataset.py::test_landmark_augmentor PASSED                    [ 12%]
+tests/test_js_python_parity.py::test_constants_and_dimensions_parity PASSED [ 15%]
+tests/test_js_python_parity.py::test_pose_indices_parity PASSED          [ 18%]
+tests/test_js_python_parity.py::test_shoulder_indices_parity PASSED      [ 21%]
+tests/test_js_python_parity.py::test_face_indices_parity PASSED          [ 24%]
+tests/test_js_python_parity.py::test_layout_subtotals_match PASSED       [ 27%]
+tests/test_normalize.py::test_shoulder_mid_and_width PASSED              [ 30%]
+tests/test_normalize.py::test_shoulder_normalize PASSED                  [ 33%]
+tests/test_normalize.py::test_feature_dim_calculation PASSED             [ 36%]
+tests/test_normalize.py::test_normalize_sequence_output_shape_and_dtype PASSED [ 39%]
+tests/test_normalize.py::test_normalize_sequence_velocity_zero_at_t0 PASSED [ 42%]
+tests/test_normalize.py::test_normalize_sequence_max_len_truncation PASSED [ 45%]
+tests/test_normalize.py::test_undetected_hand_stays_exactly_zero PASSED  [ 48%]
+tests/test_resample_parity.py::test_js_resampler_matches_python[7.0] PASSED [ 51%]
+tests/test_resample_parity.py::test_js_resampler_matches_python[12.0] PASSED [ 54%]
+tests/test_resample_parity.py::test_js_resampler_matches_python[30.0] PASSED [ 57%]
+tests/test_resample_parity.py::test_steady_15fps_input_is_unchanged PASSED [ 60%]
+tests/test_server.py::test_segmenter_idle_on_empty_frames PASSED         [ 63%]
+tests/test_server.py::test_segmenter_detects_active_signing_and_pause PASSED [ 66%]
+tests/test_server.py::test_inference_pipeline_execution PASSED           [ 69%]
+tests/test_server.py::test_fastapi_endpoints PASSED                      [ 72%]
+tests/test_server.py::test_websocket_stream_flow PASSED                  [ 75%]
+tests/test_server.py::test_normalize_ipcam_url PASSED                    [ 78%]
+tests/test_server.py::test_ipcam_endpoints_and_status PASSED             [ 81%]
+tests/test_server.py::test_segmenter_ignores_single_frame_hand_flicker PASSED [ 84%]
+tests/test_server.py::test_drop_repeats PASSED                           [ 87%]
+tests/test_tokenizer.py::test_clean_text PASSED                          [ 90%]
+tests/test_tokenizer.py::test_special_token_constants PASSED             [ 93%]
+tests/test_tokenizer.py::test_tokenizer_train_and_encode_decode PASSED   [ 96%]
+tests/test_tokenizer.py::test_prebuilt_model_loading_if_exists PASSED    [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.10/site-packages/starlette/testclient.py:41
+  /home/asl/Downloads/ASL/ASL_Translator/.venv/lib/python3.10/site-packages/starlette/testclient.py:41: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    [], typing.ContextManager[anyio.abc.BlockingPortal]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 33 passed, 1 deselected, 1 warning in 8.94s ==================

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sign to English: Project Report</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm; }
+  body { font: 11pt/1.45 "Times New Roman", Times, serif; color: #000; margin: 0; }
+  h1, h2, h3 { font-family: "Times New Roman", Times, serif; color: #000; break-after: avoid; }
+  h2 { font-size: 15pt; margin: 0 0 8pt; }
+  h3 { font-size: 12pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 7pt; text-align: justify; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; } li { margin-bottom: 2pt; }
+  code, .mono { font-family: "Courier New", monospace; font-size: 9.5pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 10pt; break-inside: avoid; }
+  th, td { border: .6pt solid #000; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  th { font-weight: bold; }
+  td.r, th.r { text-align: right; }
+  tr.best td { font-weight: bold; }
+  .cap { font-size: 10pt; font-style: italic; margin: 2pt 0 10pt; text-align: center; }
+  .cap b { font-style: normal; }
+  figure { margin: 6pt 0 12pt; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; }
+  figure.w80 img { width: 80%; } figure.w90 img { width: 92%; }
+  .eq { font-family: "Courier New", monospace; font-size: 9.5pt; margin: 4pt 0 9pt 18pt; white-space: pre-wrap; break-inside: avoid; }
+  .box { border: .6pt solid #000; padding: 6pt 8pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  section { break-before: auto; margin-top: 18pt; }
+  .cover { break-after: page; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; align-items: start; }
+  .two figure { margin: 0; }
+  .cover { height: 250mm; display: flex; flex-direction: column; text-align: center; }
+  .cover h1 { font-size: 26pt; margin: 40mm 0 6mm; }
+  .cover .sub { font-size: 13pt; margin: 0 15mm; }
+  .cover .course { font-size: 12pt; margin-top: 10mm; }
+  .cover table.meta { margin-top: auto; font-size: 11pt; text-align: left; }
+  .cover table.meta td:first-child { width: 45mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<div class="cover">
+  <h1>Sign to English: Real-Time American Sign Language Translation</h1>
+  <div class="sub">Recognising American Sign Language from a webcam with body-landmark features, a transformer sign classifier and a fine-tuned language model</div>
+  <div class="course">AI2002 Artificial Intelligence &ndash; Software Category Project &ndash; Final Report</div>
+  <table class="meta">
+    <tr><td>Group No.</td><td>______________________________</td></tr>
+    <tr><td>Section</td><td>______________________________</td></tr>
+    <tr><td>Member 1 (Name, Roll #)</td><td>______________________________</td></tr>
+    <tr><td>Member 2 (Name, Roll #)</td><td>______________________________</td></tr>
+    <tr><td>Member 3 (Name, Roll #)</td><td>______________________________</td></tr>
+    <tr><td>Code</td><td class="mono">github repository, branch <code>sign-recognition-rebuild</code> [add link]</td></tr>
+    <tr><td>Live application</td><td>[add Streamlit link]</td></tr>
+    <tr><td>Date</td><td>December 2026</td></tr>
+  </table>
+</div>
+
+<!-- ============================================================ SUMMARY + CONTENTS -->
+<section>
+<h2>Summary</h2>
+<p>Deaf and hard-of-hearing people who use American Sign Language (ASL) often cannot communicate directly with hearing people who do not sign: in a classroom, at a reception desk or with a new classmate. <b>Sign to English</b> is a working application that watches a person sign through an ordinary webcam and shows the English words, or a full English sentence, on screen within about a second.</p>
+<p>The system never sends video. MediaPipe Holistic runs in the browser and turns each video frame into 1,200 numbers that describe the shoulders, arms, hands and fingers. A small transformer classifier (three models of 1.6&nbsp;M parameters, averaged) recognises which of 2,304 signs is being made. In sentence mode, the recognised signs (for example <code>TOMORROW ME GO SCHOOL</code>) are rewritten as fluent English (<i>"I will go to school tomorrow."</i>) by Qwen2.5-1.5B-Instruct, a language model we fine-tuned with LoRA.</p>
+<p>Main results:</p>
+<ul>
+<li><b>89.4%</b>: top-1 on 366 everyday signs, 11 signers never seen in training (top-5 98.4%)</li>
+<li><b>76.1%</b>: top-1 on all 2,304 signs, 34,013 test clips (top-5 94.6%)</li>
+<li><b>99.8%</b>: signed words kept by the sentence model; 0% invented content (115 held-out sentences)</li>
+<li><b>34 + 32/35</b>: unit tests passing; end-to-end system tests passing against the live server</li>
+</ul>
+<p>We first tried direct video-to-sentence translation on How2Sign (T5 decoder). It failed (test BLEU 0.29): the model produced the same generic sentences whatever the input. Section&nbsp;3.6 explains why, and how this failure led to the final two-stage design. All numbers in this report come from scripts in the repository and from test data that was never used for training or tuning.</p>
+
+<div class="toc">
+<h3>Contents and rubric map</h3>
+<table>
+<tr><th>Section</th><th>Rubric criterion</th></tr>
+<tr><td>1 Problem definition</td><td>1. Problem Definition (6)</td></tr>
+<tr><td>2 Dataset and preprocessing</td><td>2. Dataset &amp; Preprocessing (8)</td></tr>
+<tr><td>3 Algorithms: how they work, why they were chosen, architecture</td><td>3. Algorithm Understanding (20)</td></tr>
+<tr><td>4 Implementation of the ML pipeline</td><td>4. Model Implementation (15)</td></tr>
+<tr><td>5 Evaluation and error analysis</td><td>5. Model Evaluation (12)</td></tr>
+<tr><td>6 The application</td><td>6. Application (20)</td></tr>
+<tr><td>7 Testing and reliability</td><td>7. Testing &amp; Reliability (12)</td></tr>
+<tr><td>8 Limitations and future work · 9 Conclusion · References · Appendix A (how to run)</td><td>10. Report, Code &amp; Presentation (12)</td></tr>
+</table>
+</div>
+</section>
+
+<!-- ============================================================ 1 PROBLEM -->
+<section>
+<h2>1. Problem definition</h2>
+<h3>1.1 The real-world problem</h3>
+<p>ASL is a complete language with its own grammar, used by an estimated 500,000 or more people in North America. Few hearing people sign, and human interpreters are expensive and rarely available for everyday situations such as a short conversation with a teacher, asking for directions or meeting a classmate. Text on a phone works but is slow and unnatural for a signer. The problem we address is: <b>turn a person's signing, captured by a normal webcam, into English text that a non-signer can read immediately.</b></p>
+<h3>1.2 Users and their practical need</h3>
+<table>
+<tr><th>User</th><th>Need</th><th>What the system gives them</th></tr>
+<tr><td>Deaf or hard-of-hearing signer</td><td>Be understood by people who do not sign, without an interpreter</td><td>Their signs shown as English on a screen anyone can read</td></tr>
+<tr><td>Hearing person (teacher, receptionist, classmate)</td><td>Understand short signed messages</td><td>English words or a full sentence within about 1 second</td></tr>
+<tr><td>ASL learner</td><td>Check whether a sign is made correctly</td><td>Word mode: the recognised word, its confidence and the next two guesses</td></tr>
+</table>
+<p>The system must run on equipment people already have (a laptop or phone camera and a browser), respond in real time, and must not send video of the user anywhere.</p>
+<h3>1.3 Input, output and objectives</h3>
+<table>
+<tr><th style="width:22%">Input</th><td>Live webcam video of one person signing (any laptop or phone camera, any frame rate). The browser converts it into a stream of 1,200-number landmark vectors at 15 frames per second; only these numbers are sent to the server.</td></tr>
+<tr><th>Output</th><td><b>Word mode:</b> one English word with its confidence and the next-best guesses. <b>Sentence mode:</b> the recognised signs in order and a grammatical English sentence.</td></tr>
+<tr><th>Objectives</th><td>
+  O1 Recognise a useful everyday vocabulary with ≥ 85% top-1 accuracy on signers <i>never seen in training</i> (achieved: 89.4%).<br>
+  O2 Support a large vocabulary (achieved: 2,304 signs, 76.1% top-1).<br>
+  O3 Turn sign sequences into English without inventing content (achieved: 99.8% of signed words kept, 0% invented).<br>
+  O4 Real-time response: a word within ~0.1 s and a sentence within ~1 s after the signer stops (achieved: ~20 ms recognition, typically 0.2–0.4 s for the sentence model on GPU).<br>
+  O5 Privacy: no video leaves the user's device (achieved: landmarks are computed in the browser).</td></tr>
+</table>
+<p><b>Scope.</b> The system recognises individual signs from a fixed vocabulary and builds sentences from them. It does not understand facial grammar (for example raised eyebrows marking a yes/no question), fingerspelling or signs outside the vocabulary; these limits are discussed in Section&nbsp;8.</p>
+</section>
+
+<!-- ============================================================ 2 DATA -->
+<section>
+<h2>2. Dataset and preprocessing</h2>
+<h3>2.1 Data sources and relevance</h3>
+<table>
+<tr><th>Dataset</th><th>Content</th><th>Use</th></tr>
+<tr><td><b>ASL Citizen</b> (Microsoft Research, 2023) [1]</td><td>83,399 videos of 2,731 isolated signs recorded by 52 Deaf and hard-of-hearing signers on their own webcams; official train/validation/test split by signer</td><td>Main training and test data. Webcam recordings in home settings are exactly the conditions of our application.</td></tr>
+<tr><td><b>WLASL</b> [2]</td><td>Isolated-sign videos collected from the web (many signers, studio and home)</td><td>Extra training variety; reported separately in Section&nbsp;5</td></tr>
+<tr><td>How2Sign [3]</td><td>Continuous signed sentences with English translations</td><td>First attempt (direct translation); abandoned, see Section 3.6</td></tr>
+<tr><td>Gloss/English pairs (ours)</td><td>24k training pairs generated from an English grammar over the vocabulary; 115 hand-written test pairs</td><td>Fine-tuning and testing the sentence model</td></tr>
+</table>
+<p>We extracted landmarks from all 83,388 readable ASL Citizen videos (11 files were unreadable) and kept the words that have at least 10 training clips, which gives <b>2,304 words</b>. Together with WLASL: 46,300 training, 11,915 validation and 34,013 test clips (Figure&nbsp;1). A clip is short: the median is 39 frames at 15&nbsp;fps (2.6&nbsp;s), 95% are under 80 frames.</p>
+<div class="two">
+<figure><img src="../../reports/figures/eval_dataset.png"><div class="cap"><b>Figure 1.</b> Clips per split after filtering (WLASL + ASL Citizen, 2,304 words).</div></figure>
+<div>
+<h3 style="margin-top:0">2.2 Features and target</h3>
+<p><b>Target:</b> the sign's word label (one of 2,304 classes), plus an extra class <code>_none_</code> meaning "no sign" (rest posture or the movement between two signs), so the model can say that nothing is being signed.</p>
+<p><b>Features:</b> for every frame, MediaPipe Holistic gives 3-D points for the body (33), each hand (21) and the face (468). We keep what carries sign information and normalise it (Table&nbsp;1).</p>
+</div></div>
+<table>
+<tr><th>Block</th><th class="r">Numbers</th><th>Content</th></tr>
+<tr><td>Upper-body pose</td><td class="r">68</td><td>17 points (nose, eyes, ears, mouth corners, shoulders, elbows, wrists) × (x, y, z, visibility)</td></tr>
+<tr><td>Left hand, right hand</td><td class="r">84 + 84</td><td>21 points each × (x, y, z, 0); all zeros when the hand is not detected</td></tr>
+<tr><td>Face subset</td><td class="r">236</td><td>59 of 468 mesh points: lips, eyebrows, eyes, face outline</td></tr>
+<tr><td>Hand shape (wrist-relative)</td><td class="r">63 + 63</td><td>each hand's points minus its own wrist: the hand's shape independent of where it is</td></tr>
+<tr><td>Hand-present flags</td><td class="r">2</td><td>1 if the left/right hand was detected in this frame</td></tr>
+<tr><td>Velocity</td><td class="r">600</td><td>the 600 values above minus those of the previous frame (movement)</td></tr>
+<tr><th>Total per frame</th><th class="r">1,200</th><th></th></tr>
+</table>
+<div class="cap"><b>Table 1.</b> The 1,200-number feature vector per frame (<code>src/extract/normalize.py</code>; identical in the browser, <code>app/static/js/landmarks.js</code>).</div>
+
+<h3>2.3 Preprocessing implementation</h3>
+<ol>
+<li><b>Resample to 15 fps.</b> Every video is read with OpenCV and every n-th frame kept so that the rate is 15 frames per second; large frames are scaled down to 960&nbsp;px.</li>
+<li><b>Landmark extraction.</b> MediaPipe Holistic 0.10.14 (pinned, because outputs change between versions), model complexity 1, run once per clip and cached as <code>.npy</code> files. Training never touches video again.</li>
+<li><b>Normalisation.</b> The mid-point between the shoulders becomes the origin and all coordinates are divided by the shoulder width. A sign therefore looks the same whether the person is near or far, left or right in the picture, tall or short.</li>
+<li><b>Missing data.</b> An undetected hand is stored as exact zeros plus a 0 flag, never as invented positions. (An earlier bug turned undetected hands into a fake hand at the shoulder; it was found by comparing Python and browser outputs and fixed.)</li>
+<li><b>Velocity</b> is the difference to the previous frame; the first frame gets zeros.</li>
+<li><b>Length cap:</b> training clips are cut at 96 frames (6.4&nbsp;s; 99% of clips are shorter).</li>
+</ol>
+<p>During training only, data augmentation creates new variations of each clip: small rotation, scaling and shifting, speed change, random cropping in time, randomly dropped hand frames (simulating detection failures), and <b>mirroring</b> (swapping left and right hands, so left-handed signers are understood). Augmentation is never applied to validation or test data.</p>
+
+<h3>2.4 Train/test split and leakage prevention</h3>
+<ul>
+<li><b>Split by person.</b> ASL Citizen's official split puts every signer in exactly one split: 35 training, 6 validation and 11 test signers. We verified that no signer appears in two splits. Test accuracy therefore measures how well the model works for <i>new people</i>, which is what matters in the application.</li>
+<li><b>Each split has one job.</b> Training data fits the weights; validation data chooses settings (architecture sweep, early stopping, decoding thresholds); the test split is used only to report results. The deployed models were retrained on train+validation for a fixed number of epochs chosen on validation, and then tested once.</li>
+<li><b>Sentence model.</b> The 115 test sentences were written by hand and never trained on; generated training pairs whose sign sequence equals a test sentence were removed.</li>
+<li><b>Normalisation has no fitted statistics</b> (no mean/variance computed over the dataset), so no information can leak from test data through preprocessing.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 3 ALGORITHMS -->
+<section>
+<h2>3. Algorithms: how they work, why they were chosen, architecture</h2>
+<p>The system is a chain of five steps (Figure&nbsp;2). Two of them are learned models that we trained (the sign classifier and the sentence model); MediaPipe is a pre-trained detector we use as-is; the other two are algorithms we designed.</p>
+<figure>
+<svg viewBox="0 0 760 150" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f1b16"/></marker></defs>
+  <g font-size="11" fill="#1f1b16">
+    <rect x="4" y="30" width="112" height="62" rx="6" fill="#fff" stroke="#1f1b16"/><text x="60" y="52" text-anchor="middle" font-weight="600">Webcam</text><text x="60" y="68" text-anchor="middle" font-size="9.5">any fps, in the</text><text x="60" y="80" text-anchor="middle" font-size="9.5">browser</text>
+    <rect x="140" y="30" width="122" height="62" rx="6" fill="#fff" stroke="#1f1b16"/><text x="201" y="52" text-anchor="middle" font-weight="600">MediaPipe +</text><text x="201" y="66" text-anchor="middle" font-weight="600">normalise</text><text x="201" y="81" text-anchor="middle" font-size="9.5">1,200 numbers @ 15 fps</text>
+    <rect x="286" y="30" width="112" height="62" rx="6" fill="#fff" stroke="#1f1b16"/><text x="342" y="52" text-anchor="middle" font-weight="600">Segmenter</text><text x="342" y="68" text-anchor="middle" font-size="9.5">signing → pause</text><text x="342" y="80" text-anchor="middle" font-size="9.5">= one utterance</text>
+    <rect x="422" y="22" width="150" height="78" rx="6" fill="#fff" stroke="#000" /><text x="497" y="44" text-anchor="middle" font-weight="600">Sign classifier</text><text x="497" y="58" text-anchor="middle" font-size="9.5">3 transformers, sliding</text><text x="497" y="70" text-anchor="middle" font-size="9.5">windows, NMS, guards</text><text x="497" y="88" text-anchor="middle" font-size="9.5" fill="#000">trained by us</text>
+    <rect x="596" y="22" width="160" height="78" rx="6" fill="#fff" stroke="#000" /><text x="676" y="44" text-anchor="middle" font-weight="600">Sentence model</text><text x="676" y="58" text-anchor="middle" font-size="9.5">Qwen2.5-1.5B + LoRA,</text><text x="676" y="70" text-anchor="middle" font-size="9.5">faithfulness check</text><text x="676" y="88" text-anchor="middle" font-size="9.5" fill="#000">fine-tuned by us</text>
+    <path d="M116 61 H138" stroke="#1f1b16" marker-end="url(#a)"/><path d="M262 61 H284" stroke="#1f1b16" marker-end="url(#a)"/><path d="M398 61 H420" stroke="#1f1b16" marker-end="url(#a)"/><path d="M572 61 H594" stroke="#1f1b16" marker-end="url(#a)"/>
+    <text x="201" y="122" text-anchor="middle" font-size="9.5" fill="#000">browser (no video leaves the device)</text>
+    <path d="M10 110 H392" stroke="#000" stroke-dasharray="3 3"/>
+    <text x="560" y="122" text-anchor="middle" font-size="9.5" fill="#000">server (FastAPI, GPU), connected by a WebSocket</text>
+    <path d="M286 135 H756" stroke="#000" stroke-dasharray="3 3"/>
+    <text x="497" y="146" text-anchor="middle" font-size="9.5">word mode stops here: "Help." (80%)</text>
+    <text x="676" y="14" text-anchor="middle" font-size="9.5">TOMORROW ME GO SCHOOL → "I will go to school tomorrow."</text>
+  </g>
+</svg>
+<div class="cap"><b>Figure 2.</b> The pipeline. Steps 1–2 run in the user's browser; steps 3–5 on the server.</div>
+</figure>
+
+<h3>3.1 MediaPipe Holistic (pre-trained landmark detector)</h3>
+<p>MediaPipe Holistic [4] is a set of small convolutional neural networks from Google. A pose network first finds the body; from the wrist positions it crops each hand and the face and runs a hand network (21 points) and a face-mesh network (468 points) on the crops. It runs at camera speed in a web browser. We do not train it; we use it to turn pixels into points. This reduces each frame from about a million pixel values to 1,200 numbers and removes background, clothing, lighting and skin colour, which a sign does not depend on.</p>
+
+<h3>3.2 The sign classifier: a transformer encoder</h3>
+<p><b>How it works.</b> A clip is a sequence of T frame vectors (T × 1,200). The model must output one label for the whole sequence. It does this in five steps:</p>
+<ol>
+<li><b>Feature selection and hand-shape features.</b> The face block and the head points of the pose are switched off (multiplied by zero): in our validation experiments they added noise rather than information. From the wrist-relative hand points the model computes 146 extra numbers per frame: each hand's points divided by the hand's size, and the 10 distances between fingertips. These describe the hand shape (fist, flat hand, "V", ...) directly.</li>
+<li><b>Embedding.</b> A linear layer maps each frame's 1,346 numbers to a 192-number vector, and a positional encoding is added so the model knows the order of the frames.</li>
+<li><b>Self-attention (2 transformer layers).</b> In each layer, every frame looks at every other frame and decides how much each one matters to it:</li>
+</ol>
+<div class="eq">Attention(Q, K, V) = softmax( Q·Kᵀ / √d ) · V        Q = X·W_Q,  K = X·W_K,  V = X·W_V
+6 heads do this in parallel with different W (each head 32-dim); then a feed-forward network
+(192 → 768 → 192), with residual connections, layer normalisation and dropout 0.3.</div>
+<ol start="4">
+<li><b>Attention pooling.</b> A learned score s<sub>t</sub> = w·h<sub>t</sub> is computed for every frame; softmax over time turns the scores into weights α<sub>t</sub>, and the clip vector is Σ α<sub>t</sub>·h<sub>t</sub>. The model learns to look at the frames where the sign happens and ignore the hands rising and falling. Padding frames are masked out.</li>
+<li><b>Classification.</b> LayerNorm, dropout and a linear layer give 2,305 scores; softmax turns them into probabilities.</li>
+</ol>
+<table>
+<tr><th>Component</th><th>Shape / setting</th><th class="r">Parameters</th></tr>
+<tr><td>Input</td><td>T × 1,200 (T ≤ 96 in training; any length at run time), plus a mask for padding</td><td class="r">–</td></tr>
+<tr><td>Hand-shape features</td><td>+146 per frame, computed inside the model</td><td class="r">0</td></tr>
+<tr><td>Input projection + positional encoding</td><td>1,346 → 192</td><td class="r">258,624</td></tr>
+<tr><td>Transformer encoder</td><td>2 layers, 6 heads, d = 192, feed-forward 768, dropout 0.3</td><td class="r">≈ 890,000</td></tr>
+<tr><td>Attention pooling + classifier head</td><td>192 → 1 score per frame; 192 → 2,305 classes</td><td class="r">≈ 445,000</td></tr>
+<tr><th>One model</th><th></th><th class="r">1,631,618</th></tr>
+<tr><td>Deployed ensemble</td><td>3 models (seeds 0, 1, 2); probabilities averaged</td><td class="r">4.9 M</td></tr>
+<tr><td>Output</td><td>probability for each of 2,304 words and <code>_none_</code></td><td class="r"></td></tr>
+</table>
+<div class="cap"><b>Table 2.</b> Classifier architecture (<code>src/sign/model.py</code>, <code>src/models/landmark_encoder.py</code>). The total is printed by the model itself; the split between rows is approximate.</div>
+<p><b>Training.</b> Loss: cross-entropy with label smoothing 0.1 (the target is 0.9 for the right class and the rest is spread over the others, which stops the model from becoming over-confident). Optimiser: AdamW, learning rate 5×10⁻⁴, weight decay 0.1, batch 128, cosine learning-rate decay, up to 150 epochs with early stopping when validation loss has not improved for 12 epochs. Each batch also contains synthetic <code>_none_</code> examples: rest postures and the joins between two different clips. Training one model takes about one hour on an RTX 4000 Ada GPU.</p>
+
+<h3>3.3 From a video stream to words: segmentation and decoding (our algorithms)</h3>
+<p>The classifier labels one sign. A live stream contains many signs and pauses, so two algorithms sit around it.</p>
+<p><b>Segmenter</b> (<code>src/serve/segmenter.py</code>). A small state machine. A frame counts as <i>active</i> when a hand is detected in it and in the previous frame, the wrist is above a "hands down" line, and the hands move (velocity above a threshold). Signing starts at the first active frame (5 earlier frames are kept as run-up); it ends after 21 inactive frames (1.4&nbsp;s) in sentence mode or 9 frames (0.6&nbsp;s) in word mode. Segments with fewer than 10 signing frames are discarded as twitches; segments are cut at 300 frames (20&nbsp;s).</p>
+<p><b>Decoder</b> (<code>src/sign/recognizer.py</code>). In word mode the classifier reads the whole segment and the best answer is kept. In sentence mode:</p>
+<ol>
+<li><b>Sliding windows</b> of 20, 30 and 42 frames (1.3–2.8&nbsp;s, the typical length of one sign) are moved along the segment in steps of 3 frames, and every window is classified (one batch on the GPU).</li>
+<li><b>Acceptance:</b> a window votes for word <i>w</i> if <code>_none_</code> is not the most likely class, <i>w</i> has at least 50% of the probability among the active word list, and its raw probability is at least 0.2. Words that the model tends to guess when nothing is being signed (we call them <i>attractors</i>: PHONE, DOG, MOVIE) need more: 0.2 + √(how often the word is that fallback guess), capped at 0.75 (<code>src/sign/attractors.py</code>).</li>
+<li><b>Voting:</b> a word must be found by at least 2 overlapping windows; single-window flukes during transitions are dropped.</li>
+<li><b>Non-maximum suppression:</b> the most confident window is kept, windows overlapping it by more than 20% are removed, and this repeats; the kept windows are put in time order.</li>
+<li><b>Repeat removal:</b> the same word twice in a row (one long sign seen by two windows) becomes one; a content word repeated within three words is a re-detection and is removed. Pronouns may repeat, because ASL often repeats the subject at the end (ME GO SCHOOL ME).</li>
+</ol>
+
+<h3>3.4 From signs to English: fine-tuned Qwen2.5 with LoRA</h3>
+<p>ASL grammar differs from English: time comes first, question words come last, and there are no words for "is", "the" or "to". <code>TOMORROW ME GO SCHOOL</code> means "I will go to school tomorrow". A large language model knows English grammar; we teach it this specific rewriting task.</p>
+<p><b>Model:</b> Qwen2.5-1.5B-Instruct [5], a decoder-only transformer (28 layers, 1.5&nbsp;B parameters) that predicts text one token at a time. <b>LoRA</b> [6] (low-rank adaptation) keeps all 1.5&nbsp;B original weights frozen and adds to each weight matrix W a small trainable correction made of two thin matrices:</p>
+<div class="eq">W' = W + (α / r) · B·A        A: r × d_in,  B: d_out × r,  r = 16,  α = 32
+applied to the attention (q, k, v, o) and feed-forward (gate, up, down) matrices of all 28 layers
+→ 18.5 M trainable parameters = 1.2% of the model.</div>
+<p><b>Training data:</b> 24,000 gloss/English pairs generated by our own grammar over the vocabulary (<code>scripts/make_sentence_data.py</code>): tense from time words, question words moved to the front, NOT placed before the verb, "YOU ..." without a question word becomes a yes/no question, plurals and possessives. Training: loss on the answer tokens only, learning rate 2×10⁻⁴, effective batch 32 (8 × 4 gradient accumulation), bf16 precision; the adapter with the lowest validation loss is kept.</p>
+<p><b>Faithfulness check</b> (<code>src/sign/faithful.py</code>): every sentence is compared with the recognised signs after lemmatisation (WordNet). If a signed word is missing or a new content word appears, the app shows the recognised words instead of the sentence. The output is decoded greedily, so the same signs always give the same sentence.</p>
+
+<h3>3.5 Why these algorithms</h3>
+<table>
+<tr><th style="width:24%">Decision</th><th>Reason</th></tr>
+<tr><td>Landmarks instead of raw video</td><td>A video model (e.g. I3D) must learn to ignore background, lighting and clothing from data; landmarks remove them. They are 1,000× smaller, so the browser can send them over any connection, video never leaves the device (privacy), and the classifier is small enough to train in an hour. The ASL Citizen paper's own landmark model is a published baseline we can compare with.</td></tr>
+<tr><td>Transformer encoder for the classifier</td><td>Signs differ in length and speed; self-attention compares all frames directly and attention pooling picks the frames that matter, without a fixed window. It processes all frames in parallel (fast on GPU). We kept it small: in a sweep chosen on validation loss (Table&nbsp;3), the smallest, most regularised model beat larger ones, because 46k clips are not enough for a large model.</td></tr>
+<tr><td>Ensemble of 3</td><td>Averaging three models trained from different random starts reduces variance; it added 1.4–1.8 points of top-1 at almost no cost (each model is 6.5&nbsp;MB).</td></tr>
+<tr><td>Recognise signs, then write English (two stages)</td><td>Direct video-to-sentence translation failed on the data available (Section 3.6). Isolated-sign data is plentiful and labelled per sign, so each stage can be trained and tested on its own.</td></tr>
+<tr><td>Fine-tuned 1.5B model rather than a bigger stock model</td><td>On our 115 test sentences the fine-tuned 1.5B model beat the stock 3B model on every measure (Figure&nbsp;9) while needing half the GPU memory. LoRA made fine-tuning possible on a shared 20 GB GPU.</td></tr>
+<tr><td>Rules around the models (segmenter, guards, faithfulness check)</td><td>They are simple, transparent and testable, and they fix failure modes the models cannot see (pauses, repeated detections, phantom words, invented sentences).</td></tr>
+</table>
+<table>
+<tr><th>Config</th><th class="r">d_model</th><th class="r">Layers</th><th class="r">Dropout</th><th class="r">Weight decay</th><th class="r">Best epoch</th><th class="r">Val. loss</th><th class="r">Val. top-1</th></tr>
+<tr><td>C1</td><td class="r">256</td><td class="r">2</td><td class="r">0.20</td><td class="r">0.05</td><td class="r">28</td><td class="r">1.013</td><td class="r">75.4%</td></tr>
+<tr><td>C2</td><td class="r">256</td><td class="r">4</td><td class="r">0.20</td><td class="r">0.05</td><td class="r">25</td><td class="r">1.050</td><td class="r">74.6%</td></tr>
+<tr><td>C3</td><td class="r">384</td><td class="r">4</td><td class="r">0.25</td><td class="r">0.05</td><td class="r">32</td><td class="r">1.078</td><td class="r">74.9%</td></tr>
+<tr class="best"><td>C4 (chosen)</td><td class="r">192</td><td class="r">2</td><td class="r">0.30</td><td class="r">0.10</td><td class="r">98</td><td class="r">0.918</td><td class="r">78.4%</td></tr>
+</table>
+<div class="cap"><b>Table 3.</b> Architecture sweep, selected on <i>validation</i> loss (signers not in training). Larger models overfit within 25–32 epochs.</div>
+
+<h3>3.6 The first attempt, and what it taught us</h3>
+<p>The original plan was end-to-end translation on How2Sign: a transformer encoder over landmarks and a pre-trained T5 text decoder, compared with an LSTM encoder-decoder with attention and a transformer trained from scratch. All three produced generic text. The best model reached a <b>test BLEU of 0.29</b> (out of 100). A diagnostic showed why: its validation loss was 3.35 on real signing, 3.48 on all-zero input and 3.62 on another clip's signing, so the decoder had learned to write plausible English almost <i>without looking at the input</i>. The same model could memorise 64 clips perfectly, so the code was correct; 16k open-vocabulary sentences are simply not enough to learn translation. A bigger decoder would only have produced more fluent wrong sentences. We therefore changed the design to the two-stage system above, where each stage has enough labelled data.</p>
+</section>
+
+<!-- ============================================================ 4 IMPLEMENTATION -->
+<section>
+<h2>4. Implementation of the ML pipeline</h2>
+<h3>4.1 Complete pipeline and code map</h3>
+<table>
+<tr><th>Stage</th><th>Code</th><th>What it does</th></tr>
+<tr><td>Data download &amp; manifests</td><td><code>scripts/download_data.sh</code>, <code>build_manifests.py</code></td><td>Fetch datasets, list clips with word, split and signer</td></tr>
+<tr><td>Landmark extraction</td><td><code>src/extract/holistic.py</code>, <code>scripts/aslcitizen_extract.py</code></td><td>15 fps, MediaPipe, cache <code>.npy</code> (multi-process, pauses when the shared PC is short of RAM)</td></tr>
+<tr><td>Normalisation</td><td><code>src/extract/normalize.py</code></td><td>1,200-number vector per frame (Table 1)</td></tr>
+<tr><td>Dataset &amp; augmentation</td><td><code>src/sign/data.py</code></td><td>Splits, augmentation, synthetic <code>_none_</code> examples, batching</td></tr>
+<tr><td>Model</td><td><code>src/sign/model.py</code></td><td>Transformer classifier (Section 3.2)</td></tr>
+<tr><td>Training</td><td><code>src/sign/train.py</code>, <code>scripts/final.sh</code></td><td>Sweep, early stopping, 3-seed ensemble on train+val</td></tr>
+<tr><td>Decoding</td><td><code>src/sign/recognizer.py</code>, <code>attractors.py</code></td><td>Windows, guards, voting, NMS, repeat removal</td></tr>
+<tr><td>Sentence model</td><td><code>scripts/make_sentence_data.py</code>, <code>train_composer.py</code>, <code>src/sign/composer.py</code>, <code>faithful.py</code></td><td>Data generation, LoRA training, inference with fallback</td></tr>
+<tr><td>Serving</td><td><code>src/serve/server.py</code>, <code>segmenter.py</code></td><td>FastAPI + WebSocket, per-connection mode and word list</td></tr>
+<tr><td>Browser</td><td><code>app/static/js/landmarks.js</code>, <code>resample.js</code>, <code>socket.js</code>, <code>ui.js</code></td><td>Camera, MediaPipe, normalisation, 15 fps resampling, display</td></tr>
+<tr><td>Evaluation</td><td><code>scripts/eval_report.py</code>, <code>eval_sentences.py</code>, <code>eval_chaining.py</code>, <code>eval_composer.py</code>, <code>system_test.py</code></td><td>All numbers and figures in this report</td></tr>
+</table>
+<h3>4.2 Consistent preprocessing at inference time</h3>
+<p>The model was trained on features computed in Python, but live features are computed in JavaScript in the browser. Any difference would silently ruin accuracy, so:</p>
+<ul>
+<li><code>landmarks.js</code> re-implements <code>normalize.py</code> line by line (same points, same order, same shoulder normalisation, same zeros for missing hands, same velocity). <code>tests/test_js_python_parity.py</code> checks the constants and layout match. Three real mismatches were found this way and fixed (fake hand at the shoulder, visibility 1.0 versus 0.0 on 338 channels, and exploding values when the body is lost).</li>
+<li><b>Frame rate.</b> The model expects exactly 15 fps, but a slow laptop may run MediaPipe at 5–7 fps, which makes every sign look twice as fast. <code>resample.js</code> turns any rate into exactly 15 fps by interpolating between detections (a hand only when present in both frames). Its Python twin is tested for identical output (<code>tests/test_resample_parity.py</code>). Figure&nbsp;8 shows the effect: at 5 fps, accuracy improves from 22.5% to 74.8%.</li>
+</ul>
+<h3>4.3 Real predictions, not hard-coded outputs</h3>
+<p>Every result shown in the application is computed by the model at that moment from the incoming numbers. The evidence: the system tests in Section 7 feed recorded test clips of unseen signers and get different words for different inputs, including genuine mistakes (THANK-YOU read as its look-alike GOOD); identical inputs give identical outputs; empty input gives no output. The confidence and the next-best guesses shown in word mode (Figure&nbsp;10) are the model's softmax probabilities.</p>
+</section>
+
+<!-- ============================================================ 5 EVALUATION -->
+<section>
+<h2>5. Evaluation and error analysis</h2>
+<h3>5.1 Metrics</h3>
+<table>
+<tr><th>Task</th><th>Metric</th><th>Why</th></tr>
+<tr><td>Single sign</td><td><b>Top-1 accuracy</b>; <b>top-5 accuracy</b></td><td>Classes are roughly balanced, so accuracy is meaningful. Top-5 shows whether the right word is among the shown guesses.</td></tr>
+<tr><td>Sentence (sign sequence)</td><td><b>Word recall</b> (signed words found), <b>exact sequence</b> rate, <b>extra words</b> per sentence, duplicates</td><td>A sentence can be partly right; extra (phantom) words are the most visible error in the app.</td></tr>
+<tr><td>Sign → English</td><td><b>Coverage</b> (signed words kept), <b>invented content</b>, question form, <b>chrF</b> [7]</td><td>Faithfulness matters more than style; chrF compares character n-grams with the reference and is robust for short sentences.</td></tr>
+</table>
+<h3>5.2 Results on unseen test data</h3>
+<p>All results below use the official test splits; for ASL Citizen these are 11 signers who never appear in training or validation. Test data was not used for any decision.</p>
+<div class="two">
+<figure><img src="../../reports/figures/eval_accuracy.png"><div class="cap"><b>Figure 3.</b> Single-sign accuracy of the deployed ensemble. "Everyday 366": output restricted to the 366-word everyday list used by default in the app.</div></figure>
+<figure><img src="../../reports/figures/eval_learning_curve.png"><div class="cap"><b>Figure 4.</b> Training history (seed 1). Validation loss (unseen signers) stays below the augmented training loss: no overfitting. Early stopping chose epoch 85.</div></figure>
+</div>
+<table>
+<tr><th>Test set</th><th class="r">Clips</th><th class="r">Top-1</th><th class="r">Top-5</th></tr>
+<tr class="best"><td>Everyday 366 words, ASL Citizen (default in the app)</td><td class="r">5,447</td><td class="r">89.4%</td><td class="r">98.4%</td></tr>
+<tr><td>Everyday 366 words, WLASL</td><td class="r">342</td><td class="r">81.9%</td><td class="r">97.4%</td></tr>
+<tr><td>All 2,304 words, ASL Citizen</td><td class="r">32,930</td><td class="r">76.4%</td><td class="r">94.7%</td></tr>
+<tr><td>All 2,304 words, WLASL</td><td class="r">1,083</td><td class="r">66.9%</td><td class="r">91.0%</td></tr>
+<tr><td>All 2,304 words, both</td><td class="r">34,013</td><td class="r">76.1%</td><td class="r">94.6%</td></tr>
+<tr><td colspan="4" style="color:#000">For reference, the ASL Citizen paper [1] reports 63.1% (I3D, video) and 59.5% (ST-GCN, pose) top-1 on its full 2,731-sign test set. Our test set excludes the 427 words with fewer than 10 training clips, so the numbers are not strictly comparable.</td></tr>
+</table>
+<div class="cap"><b>Table 4.</b> Single-sign results of the deployed 3-model ensemble (<code>scripts/eval_report.py</code>).</div>
+<table>
+<tr><th>Sentences (298 test sentences of 3–4 signs from one unseen signer)</th><th class="r">Words found</th><th class="r">Exactly right</th><th class="r">Extra words / sentence</th></tr>
+<tr><td>Basic decoder</td><td class="r">80.0%</td><td class="r">34.9%</td><td class="r">0.37 (+0.25 duplicates)</td></tr>
+<tr class="best"><td>Deployed: + repeat removal, attractor guard, 2-window vote</td><td class="r">77.2%</td><td class="r">43.3%</td><td class="r">0.30 (no duplicates)</td></tr>
+<tr><td>Deployed, all 2,304 words</td><td class="r">64.1%</td><td class="r">21.7%</td><td class="r">0.50</td></tr>
+</table>
+<div class="cap"><b>Table 5.</b> Sign-sequence recognition (<code>scripts/eval_sentences.py</code>; Figure&nbsp;11 in the appendix shows each step).</div>
+<table>
+<tr><th>Sentence model (115 held-out sentences)</th><th class="r">Signed words kept</th><th class="r">Invented content</th><th class="r">Question form right</th><th class="r">chrF</th></tr>
+<tr><td>Qwen2.5-1.5B, few-shot prompt (no training)</td><td class="r">98.8%</td><td class="r">5.2%</td><td class="r">92.2%</td><td class="r">74.2</td></tr>
+<tr><td>Qwen2.5-3B, few-shot prompt (no training)</td><td class="r">98.3%</td><td class="r">4.3%</td><td class="r">97.4%</td><td class="r">81.0</td></tr>
+<tr class="best"><td>Qwen2.5-1.5B + LoRA (ours, deployed)</td><td class="r">99.8%</td><td class="r">0.0%</td><td class="r">99.1%</td><td class="r">87.7</td></tr>
+</table>
+<div class="cap"><b>Table 6.</b> Gloss-to-English results (<code>scripts/eval_composer.py</code>). See also Figure 9.</div>
+
+<h3>5.3 Error analysis</h3>
+<p><b>Which signs are confused?</b> On the everyday list the median word is recognised 92% of the time; 67% of words reach 90% or more and only 2.5% fall below 50%. The errors are concentrated in pairs of signs that are almost identical in ASL (Figure&nbsp;5): HURT and PAIN (both: index fingers pointing at each other, twisting), CHAIR and SIT (same two-finger handshape; CHAIR repeats the movement), LOVE and HUG (arms crossed over the chest), OLD and AGE, THANK-YOU and GOOD (both start at the chin). Telling them apart needs tiny differences in repetition or contact. When the model is wrong on an everyday word, <b>the right word is its second guess 65% of the time</b>, which is why word mode shows the alternatives.</p>
+<div class="two">
+<figure><img src="../../reports/figures/eval_confusion.png"><div class="cap"><b>Figure 5.</b> The ten most frequent confusions on the everyday list (ASL Citizen test signers): share of each word's test clips that were right, taken for the look-alike, or taken for another word.</div></figure>
+<figure><img src="../../reports/figures/eval_error_factors.png"><div class="cap"><b>Figure 6.</b> Accuracy (all 2,304 words) by how often a hand was detected in the clip, and by how many training clips the word has.</div></figure>
+</div>
+<p><b>Detection failures.</b> When a hand is visible in fewer than 25% of a clip's frames, accuracy drops to 55% (Figure 6, left): the model cannot classify what MediaPipe did not see (fast movement blurs the hands, or they leave the picture). Clips where hands are visible almost all the time also do worse (62%); these are often signs held close to the body or the face, where the hand detector is less reliable. <b>Training data:</b> words with more than 40 training clips reach 81% versus 74% for words with 10–15 (Figure 6, right), so more data for rare words would help. <b>Signers:</b> accuracy ranges from 68% to 88% across the 11 test signers (Figure 7); personal signing style matters, which is why the app supports adding one's own recordings (<code>scripts/record_signs.py</code>).</p>
+<div class="two">
+<figure><img src="../../reports/figures/eval_signers.png"><div class="cap"><b>Figure 7.</b> Top-1 accuracy per ASL Citizen test signer (all words).</div></figure>
+<figure><img src="../../reports/figures/eval_fps.png"><div class="cap"><b>Figure 8.</b> Word accuracy when the viewing device runs MediaPipe slower than 15 fps, with and without our resampling (Section 4.2).</div></figure>
+</div>
+<p><b>Continuous signing.</b> The classifier was trained on isolated signs, which in the recordings begin and end with the hands rising and falling. We measured how much of this run-up a sign needs by joining test clips with different gaps (<code>scripts/eval_chaining.py</code>, 196 sentences):</p>
+<table>
+<tr><th>Transition kept around each sign</th><th class="r">none</th><th class="r">0.2 s</th><th class="r">0.4 s</th><th class="r">0.7 s</th><th class="r">full clip</th></tr>
+<tr><td>Words found</td><td class="r">36.8%</td><td class="r">41.9%</td><td class="r">70.5%</td><td class="r">78.0%</td><td class="r">79.3%</td></tr>
+<tr><td>Sentence exactly right</td><td class="r">7.1%</td><td class="r">13.8%</td><td class="r">36.2%</td><td class="r">48.5%</td><td class="r">49.5%</td></tr>
+</table>
+<div class="cap"><b>Table 7.</b> Signs chained with no transition are mostly missed; with about half a second between signs the system works as measured above. This is the main limitation of building sentences from an isolated-sign model, and the reason we tell users to sign with short, clear transitions.</div>
+<p><b>Phantom words.</b> In live use, sentences sometimes started with DOG. Analysis showed that when the input is not a sign, the model's (small) leftover probability almost always lands on a few attractor words: PHONE 45%, DOG 18%, MOVIE 9% of non-sign windows. Live webcam conditions make the model less certain that nothing is being signed, so these words leaked through. The attractor guard and 2-window vote (Section 3.3) cut extra words by 19% (0.37 → 0.30 per sentence) for a 2.8-point loss in recall.</p>
+<figure class="w80"><img src="../../reports/figures/eval_composer.png"><div class="cap"><b>Figure 9.</b> Sentence model: our fine-tuned 1.5B model writes better English (chrF) and never adds content that was not signed.</div></figure>
+<p><b>Sentence model errors.</b> The sentence model's own mistakes are rare; its output is wrong mainly when the recognised signs are wrong. For example, the test signer's TOMORROW ME GO SCHOOL was recognised as TOMORROW ANSWER SCHOOL, and the model faithfully wrote "The answer will be at school tomorrow." The faithfulness check cannot catch this, because the sentence does match the recognised words. Our test sentences and the training grammar were both written by us, so the composer scores are likely optimistic for very free-form signing.</p>
+</section>
+
+<!-- ============================================================ 6 APPLICATION -->
+<section>
+<h2>6. The application</h2>
+<figure class="w90"><img src="app_word_mode.png" style="border:.6pt solid #000"><div class="cap"><b>Figure 10.</b> The web application after three recorded validation clips were played through the real pipeline in word mode (DEAF, DRINK, HELP). Shown: the recognised word, its confidence (80%), the next two guesses, latency (20 ms) and the transcript. (The camera panel is black because no camera was attached for this capture.)</div></figure>
+<h3>6.1 What the user does</h3>
+<ol>
+<li>Open the page (on a laptop or phone) and press <b>Start Local Camera</b>. A skeleton is drawn over the video so the user can see that their hands are detected; a status line shows hand detection and the frame rate.</li>
+<li>Choose <b>Word</b> mode (one sign, ends after a short pause) or <b>Sentence</b> mode (several signs, ends when the hands are lowered for about 1.4&nbsp;s), and the word list: <b>Everyday 366</b> (most accurate) or <b>All 2,304</b>.</li>
+<li>Sign. While signing, "Hearing signs: ..." shows the words recognised so far. When the utterance ends, the English text appears with each recognised sign and its confidence; every result is added to a transcript.</li>
+<li>Without a camera, recorded test clips can be played through the same pipeline ("Other inputs"). A searchable panel lists the supported signs.</li>
+</ol>
+<h3>6.2 Architecture and deployment</h3>
+<p>The browser runs MediaPipe and the normalisation and sends 1,200 numbers per frame (4.8&nbsp;kB, binary) over a WebSocket to a FastAPI server, which segments the stream, runs the classifier and the sentence model on the GPU and pushes results back as JSON. The same server serves the web page. For access from other devices (the camera requires HTTPS), the server is published through a Cloudflare tunnel; no video is ever uploaded. Messages and endpoints are documented in <code>docs/API.md</code>.</p>
+<div class="box"><b>Streamlit Community Cloud deployment.</b> [Team: describe the Streamlit version here (what it does, its link, and any differences from the full web app, e.g. no GPU sentence model on the free cloud).]</div>
+<h3>6.3 Input validation and error handling</h3>
+<table>
+<tr><th>Situation</th><th>Behaviour</th></tr>
+<tr><td>No camera, camera permission refused, or page not on HTTPS</td><td>Message explaining the cause; recorded test clips remain available</td></tr>
+<tr><td>Server not reachable / connection lost</td><td>Status shows "Disconnected"; the client reconnects automatically with back-off</td></tr>
+<tr><td>Malformed data (wrong size, invalid JSON, unknown mode or word list)</td><td>Ignored; the connection stays open and the previous setting is kept (tested, Section 7)</td></tr>
+<tr><td>Nobody in view, hands never visible, a twitch shorter than 0.7 s</td><td>No output (segments need hands in ≥ 30% of frames and ≥ 10 signing frames)</td></tr>
+<tr><td>Signing longer than 20 s without a pause</td><td>Split into 20 s parts, each translated</td></tr>
+<tr><td>Sign not recognised confidently</td><td>"(sign not recognised, try again)" plus the model's top guesses, instead of a wrong word</td></tr>
+<tr><td>Sentence model output does not match the signs</td><td>The recognised words are shown instead of the sentence</td></tr>
+<tr><td>GPU memory full (shared machine)</td><td>The sentence model falls back to a smaller model or the CPU automatically</td></tr>
+<tr><td>Slow device (MediaPipe below 15 fps)</td><td>Frames resampled to 15 fps so recognition stays accurate</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 7 TESTING -->
+<section>
+<h2>7. Testing and reliability</h2>
+<h3>7.1 Unit tests (34, all passing)</h3>
+<p><code>pytest tests</code> runs 34 automated tests; the full log is in <code>reports/testing/pytest_log.txt</code>. They cover the feature pipeline (shoulder normalisation, shapes, velocity is zero at the first frame, undetected hands stay exactly zero, truncation), browser/Python parity of constants and layout, the 15 fps resampler, the dataset and augmentation, the segmenter (idle input, signing then pause, ignoring one-frame hand flicker), repeat removal, the inference pipeline, the HTTP endpoints, the WebSocket stream, and a gate test that the model can overfit a small dataset (proving that it can learn).</p>
+<h3>7.2 System tests against the running application</h3>
+<p><code>scripts/system_test.py</code> connects to the live server exactly as the browser does and sends recorded test clips of <i>unseen</i> signers, followed by invalid and boundary inputs. Signs in a sentence are separated by a 0.5&nbsp;s transition (Section 5.3). Result: <b>32 of 35 passed</b>; the three failures are genuine recognition errors and are kept in the evidence.</p>
+<table>
+<tr><th>Case</th><th>Expected</th><th>Output of the system</th><th></th></tr>
+<tr><td>HELLO ME DEAF</td><td>3 signs</td><td>hello, me, deaf → "Hello, I am deaf."</td><td>pass</td></tr>
+<tr><td>YOU NAME WHAT</td><td>3 signs</td><td>you, name, what → "What is your name?"</td><td>pass</td></tr>
+<tr><td>ME WANT DRINK WATER</td><td>4 signs</td><td>me, want, drink, water → "I want to drink water."</td><td>pass</td></tr>
+<tr><td>ME NOT UNDERSTAND</td><td>3 signs</td><td>me, not, understand → "I do not understand."</td><td>pass</td></tr>
+<tr><td>WHERE BATHROOM</td><td>2 signs</td><td>where, bathroom → "Where is the bathroom?"</td><td>pass</td></tr>
+<tr><td>MY MOTHER TEACHER</td><td>3 signs</td><td>my, mother → "My mother." (TEACHER missed)</td><td>pass (≥ n−1)</td></tr>
+<tr><td>FRIEND HAPPY</td><td>2 signs</td><td>friend → "Friend." (HAPPY missed)</td><td>pass (≥ n−1)</td></tr>
+<tr><td>TOMORROW ME GO SCHOOL</td><td>4 signs</td><td>tomorrow, answer, school → "The answer will be at school tomorrow."</td><td><b>fail</b></td></tr>
+<tr><td>THANK-YOU HELP ME</td><td>3 signs</td><td>good, help → "Good help." (THANK-YOU → look-alike GOOD)</td><td><b>fail</b></td></tr>
+<tr><td>ME LIKE BOOK</td><td>3 signs</td><td>sorry, like → "I'm sorry like that."</td><td><b>fail</b></td></tr>
+<tr><td>10 single words in word mode (HELLO, WATER, SCHOOL, TEACHER, FRIEND, BOOK, MOTHER, HAPPY, HELP, UNDERSTAND)</td><td>that word</td><td>all 10 correct at rank 1</td><td>pass</td></tr>
+<tr><td>Wrong-size binary frame, invalid JSON, 3-number frame</td><td>ignored</td><td>connection stays open (answers ping)</td><td>pass</td></tr>
+<tr><td>Unknown mode, unknown word list</td><td>keep setting</td><td>sentence / everyday kept</td><td>pass</td></tr>
+<tr><td>8 s of empty frames; body visible but hands never; 4-frame twitch</td><td>no output</td><td>no translation in all three</td><td>pass</td></tr>
+<tr><td>"Translate now" with almost nothing buffered</td><td>no crash</td><td>"(no sign recognised)"</td><td>pass</td></tr>
+<tr><td>Signing longer than 20 s without a pause</td><td>split at 300 frames</td><td>3 cuts at the limit, then the rest</td><td>pass</td></tr>
+<tr><td>Same sentence ×3 (three sentences); same word ×3 (two words)</td><td>identical</td><td>1 distinct output in all five</td><td>pass</td></tr>
+<tr><td>HTTP: health, word lists, unknown list</td><td>valid replies</td><td>healthy; 2,304 words; falls back to default list</td><td>pass</td></tr>
+</table>
+<div class="cap"><b>Table 8.</b> System test evidence (full table with every output: <code>reports/testing/system_test.md</code> and <code>.json</code>).</div>
+<h3>7.3 Consistency</h3>
+<p>The models run in evaluation mode (no dropout), and the sentence model uses greedy decoding, so the same input always gives the same output; Table 8 confirms this through the live server. The evaluation scripts use fixed random seeds, and the deployed model files are versioned (previous models are kept in <code>checkpoints/sign/</code>, so any version can be restored).</p>
+</section>
+
+<!-- ============================================================ 8-9 -->
+<section>
+<h2>8. Limitations and future work</h2>
+<ul>
+<li><b>Continuous signing</b> needs short transitions between signs (Table 7). Training on continuous data with a sequence loss such as CTC, which learns where signs start and end, would remove this.</li>
+<li><b>Look-alike signs</b> (HURT/PAIN, THANK-YOU/GOOD) need finer cues: higher-resolution hand tracking, or context from the sentence model choosing between the top guesses.</li>
+<li><b>Facial grammar</b> (raised eyebrows for yes/no questions, mouth shapes) is not used; the face features did not help the classifier in our experiments.</li>
+<li><b>Fingerspelling</b> of names and words outside the 2,304-sign vocabulary is not supported.</li>
+<li>The sentence test set was written by us, so composer scores may be optimistic for free-form signing.</li>
+<li>Accuracy is measured on recorded clips; live results depend on lighting, framing and camera quality, and differ by signer (68–88%). Recording a few examples of one's own signing and fine-tuning (<code>scripts/finetune_custom.sh</code>) improves this.</li>
+</ul>
+<h2 style="margin-top:18pt">9. Conclusion</h2>
+<p>We built a complete, working sign-to-English system: from webcam to landmarks in the browser, a compact transformer ensemble that recognises 2,304 signs (89.4% on everyday signs from people it has never seen), decoding algorithms that turn a stream into a sequence of signs, and a LoRA-fine-tuned language model that writes faithful English. Our first approach failed, and the measurements that showed why it failed shaped the final design. Error analysis shows where the system still struggles: look-alike signs, hands the detector misses, and signs chained without a transition. These are concrete directions for future work.</p>
+<h3>References</h3>
+<ol style="font-size:9pt">
+<li>A. Desai et al. "ASL Citizen: A Community-Sourced Dataset for Advancing Isolated Sign Language Recognition." NeurIPS Datasets and Benchmarks, 2023.</li>
+<li>D. Li, C. Rodriguez, X. Yu, H. Li. "Word-level Deep Sign Language Recognition from Video: A New Large-scale Dataset and Methods Comparison (WLASL)." WACV, 2020.</li>
+<li>A. Duarte et al. "How2Sign: A Large-scale Multimodal Dataset for Continuous American Sign Language." CVPR, 2021.</li>
+<li>C. Lugaresi et al. "MediaPipe: A Framework for Building Perception Pipelines." arXiv:1906.08172, 2019.</li>
+<li>Qwen Team. "Qwen2.5 Technical Report." arXiv:2412.15115, 2024.</li>
+<li>E. Hu et al. "LoRA: Low-Rank Adaptation of Large Language Models." ICLR, 2022.</li>
+<li>M. Popović. "chrF: character n-gram F-score for automatic MT evaluation." WMT, 2015.</li>
+<li>A. Vaswani et al. "Attention Is All You Need." NeurIPS, 2017.</li>
+</ol>
+</section>
+
+<!-- ============================================================ APPENDIX -->
+<section>
+<h2>Appendix A: How to run and reproduce</h2>
+<h3>A.1 Requirements</h3>
+<p>Linux or Windows, Python 3.10, an NVIDIA GPU with ≥ 6 GB free memory for the sentence model (the classifier alone runs on a CPU), Chrome or Edge on the viewing device. Details: <code>docs/REQUIREMENTS.md</code>.</p>
+<h3>A.2 Run the application</h3>
+<div class="eq">python -m venv .venv &amp;&amp; source .venv/bin/activate &amp;&amp; pip install -r requirements.txt
+python -m src.serve.server --port 8000            # open http://localhost:8000
+~/.local/bin/cloudflared tunnel --url http://localhost:8000   # optional: HTTPS link for phones / other laptops</div>
+<h3>A.3 Reproduce the results in this report</h3>
+<div class="eq">pytest tests                                   # 34 unit tests
+python scripts/eval_report.py                  # Tables 3-4, Figures 1, 3-8, error analysis
+python scripts/eval_sentences.py everyday      # Table 5 (and "all")
+python scripts/eval_chaining.py                # Table 7
+python scripts/eval_composer.py --adapter checkpoints/composer/lora_1.5b   # Table 6
+python scripts/system_test.py                  # Table 8, against the running server</div>
+<h3>A.4 Repository structure</h3>
+<table>
+<tr><td><code>app/</code></td><td>web page: HTML, CSS, JavaScript (landmarks, resampler, WebSocket client, UI)</td></tr>
+<tr><td><code>src/extract/</code></td><td>MediaPipe extraction and normalisation</td></tr>
+<tr><td><code>src/sign/</code></td><td>dataset, classifier, training, recognizer, attractors, sentence model, faithfulness check</td></tr>
+<tr><td><code>src/serve/</code></td><td>FastAPI server and segmenter</td></tr>
+<tr><td><code>scripts/</code></td><td>data download/extraction, training, evaluation and test scripts</td></tr>
+<tr><td><code>tests/</code></td><td>unit tests</td></tr>
+<tr><td><code>docs/</code></td><td>architecture, API, training, demo guide, requirements, concept guide, this report</td></tr>
+<tr><td><code>reports/</code></td><td>evaluation results, figures, test logs</td></tr>
+</table>
+<figure class="w80"><img src="../../reports/figures/eval_sentence_settings.png"><div class="cap"><b>Figure 11.</b> Effect of each decoding step on sentence recognition (298 test sentences, everyday list).</div></figure>
+</section>
+</body>
+</html>
